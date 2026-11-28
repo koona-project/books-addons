@@ -143,12 +143,14 @@ Read it once more as the app will:
 5. Every code the script can answer has `error.<code>` in `locales/en.json`, and none is the app's own.
 6. Every `koona.` name you used is in `references/host-api.md`, called with the arguments it gives.
 
-Reading is not a check that can fail. Until authors have a checker of their own, run what exists,
-when you can run anything, and give the person the rest to run:
+Reading is not a check that can fail. Before handing the add-on over, run every check available to
+you, and give the person the rest to run:
 
 1. Validate `addon.json` against `schema/addon.schema.json` with any JSON Schema validator that
-   knows draft 2020-12. A failure there is a failure in the app too; a pass is not the app's
-   word (`x-koona-rules` lists what the schema cannot say).
+   knows draft 2020-12, or check the whole folder in the browser at https://addme.dev/books/submit
+   (it also checks `LICENSE.md`, starter placeholders, and reserved names without uploading files).
+   A failure there is a failure in the app too; a pass is not the app's word (`x-koona-rules`
+   lists what the schema cannot say).
 2. Compile each entry file with a Luau compiler (`luau-compile` from Luau's releases; the app's
    scripts are Luau, so a plain Lua compiler is no test). A syntax error there is one the app
    refuses the add-on for at install.

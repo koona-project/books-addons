@@ -22,8 +22,16 @@ jobs:
         with:
           bun-version: "1.4.2"
 
+      - name: Install pinned luau-compile
+        run: |
+          curl -fsSL "https://github.com/luau-lang/luau/releases/download/0.748/luau-ubuntu.zip" -o /tmp/luau-ubuntu.zip
+          echo "e6905c04dbccaeff54ca4986b0017f125db5aa301bcb34d0446355cbfee5bc83  /tmp/luau-ubuntu.zip" | sha256sum -c -
+          unzip -q -o /tmp/luau-ubuntu.zip luau-compile -d /tmp/luau-bin
+          chmod +x /tmp/luau-bin/luau-compile
+          echo "/tmp/luau-bin" >> "$GITHUB_PATH"
+
       - name: Run pipeline tests
         run: bun test
 
-      - name: Validate registry entries and examples
-        run: bun scripts/validate-pr.ts
+      - name: Validate examples, external add-ons, and registry entries
+        run: bun scripts/validate-pr.ts --require-luau

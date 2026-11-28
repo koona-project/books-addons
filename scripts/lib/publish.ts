@@ -13,10 +13,13 @@ import {
   type PackedAddon,
 } from "./pack.ts";
 import {
+  foldNameKey,
   loadValidationContext,
   validateRegistryEntry,
   validateRegistryFile,
+  validateStandaloneAddonDir,
   type RegistryEntry,
+  type ValidationContext,
 } from "./validate.ts";
 
 export const DEFAULT_BASE_URL = "https://addons.koona.app/books/v1/";
@@ -138,21 +141,38 @@ export function serialOfUtc(date: Date = new Date()): number {
   return Number(`${y}${m}${d}${h}${min}`);
 }
 
+const NUMERIC_IDENT_RE = /^(?:0|[1-9]\d*)$/;
+
 function compareSemver(a: string, b: string): number {
   const parse = (v: string) => {
-    const [core, pre] = v.split("-", 2);
-    const [maj, min, pat] = core.split(".").map(Number);
-    return { maj, min, pat, pre: pre ?? null };
+    const s = v.split("+", 1)[0]!;
+    const dash = s.indexOf("-");
+    const core = dash < 0 ? s : s.slice(0, dash);
+    const pre = dash < 0 ? null : s.slice(dash + 1).split(".");
+    const [maj = 0, min = 0, pat = 0] = core.split(".").map(Number);
+    return { maj, min, pat, pre };
   };
   const pa = parse(a);
   const pb = parse(b);
   if (pa.maj !== pb.maj) return pa.maj - pb.maj;
   if (pa.min !== pb.min) return pa.min - pb.min;
   if (pa.pat !== pb.pat) return pa.pat - pb.pat;
-  if (pa.pre === pb.pre) return 0;
+  if (pa.pre === null && pb.pre === null) return 0;
   if (pa.pre === null) return 1;
   if (pb.pre === null) return -1;
-  return pa.pre < pb.pre ? -1 : 1;
+  const len = Math.min(pa.pre.length, pb.pre.length);
+  for (let i = 0; i < len; i++) {
+    const ia = pa.pre[i]!;
+    const ib = pb.pre[i]!;
+    if (ia === ib) continue;
+    const na = NUMERIC_IDENT_RE.test(ia);
+    const nb = NUMERIC_IDENT_RE.test(ib);
+    if (na && nb) return Number(ia) - Number(ib);
+    if (na) return -1;
+    if (nb) return 1;
+    return ia < ib ? -1 : 1;
+  }
+  return pa.pre.length - pb.pre.length;
 }
 
 /**
@@ -337,7 +357,7 @@ function normalizeCatalogForDiff(addons: readonly CatalogAddon[]): string {
 
 function catalogEntryFromLiveChecked(
   addon: IndexAddonEntry,
-  registryEntry: RegistryEntry,
+  registryEntry: Pick<RegistryEntry, "repository">,
   prevCatalogEntry: CatalogAddon | undefined,
   updated: string,
 ): CatalogAddon {
@@ -364,6 +384,18 @@ function catalogEntryFromLiveChecked(
     source,
     updated: prevCatalogEntry?.version === newest.version ? prevCatalogEntry.updated : updated,
   };
+}
+
+function resolveExternalSourceUrl(repoRoot: string, folderName: string, manifestSource?: string): string {
+  if (manifestSource) return manifestSource;
+  const res = Bun.spawnSync(["git", "log", "-n", "1", "--format=%H", "--", `external/${folderName}`], {
+    cwd: repoRoot,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const sha = res.exitCode === 0 ? res.stdout.toString().trim() : "";
+  const ref = /^[0-9a-f]{40}$/.test(sha) ? sha : "main";
+  return `https://github.com/koona-project/books-addons/tree/${ref}/external/${folderName}`;
 }
 
 export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
@@ -406,7 +438,22 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
   const packagesToUpload = new Map<string, Uint8Array>();
   const skippedPackages: string[] = [];
   const nextAddonsById = new Map<string, IndexAddonEntry>();
+  const seenNames = new Map<string, string>();
   const catalogAddons: CatalogAddon[] = [];
+
+  const registerNames = (id: string, names: Record<string, string> | undefined, label: string) => {
+    if (!names) return;
+    for (const [lang, text] of Object.entries(names)) {
+      if (typeof text !== "string") continue;
+      const key = foldNameKey(text);
+      if (!key) continue;
+      const prev = seenNames.get(key);
+      if (prev && prev !== id) {
+        throw new Error(`Name collision (name_taken): ${label} name.${lang} "${text}" conflicts with "${prev}"`);
+      }
+      seenNames.set(key, id);
+    }
+  };
 
   // 2. Pack included add-ons from examples/
   const examplesDir = join(opts.repoRoot, "examples");
@@ -417,6 +464,10 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
       if (!existsSync(join(dir, "addon.json"))) continue;
 
       const packed = packAddonDir(dir);
+      if (nextAddonsById.has(packed.id)) {
+        throw new Error(`Duplicate add-on id "${packed.id}" in examples/${folderName}`);
+      }
+      registerNames(packed.id, packed.manifest.name, `examples/${folderName}`);
       const existingAddon = liveAddonsById.get(packed.id);
       const existingVersion = existingAddon?.versions.find((v) => v.version === packed.version);
 
@@ -461,6 +512,104 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
     }
   }
 
+  let validationCtx: ValidationContext | null = null;
+  const getValidationCtx = () => {
+    validationCtx ??= loadValidationContext(opts.repoRoot);
+    return validationCtx;
+  };
+
+  // 2b. Pack first-party checked add-ons directly from external/*
+  const externalDir = join(opts.repoRoot, "external");
+  if (existsSync(externalDir)) {
+    const folderNames = readdirSync(externalDir).sort();
+    for (const folderName of folderNames) {
+      const dir = join(externalDir, folderName);
+      if (!existsSync(join(dir, "addon.json"))) continue;
+
+      const validated = validateStandaloneAddonDir(dir, getValidationCtx());
+      if (!validated.ok || !validated.packed) {
+        throw new Error(
+          `External add-on external/${folderName} failed validation:\n${validated.errors.join("\n")}`,
+        );
+      }
+      const packed = validated.packed;
+      if (nextAddonsById.has(packed.id)) {
+        throw new Error(`Duplicate add-on id "${packed.id}" in external/${folderName}`);
+      }
+
+      const existingAddon = liveAddonsById.get(packed.id);
+      const existingVersion = existingAddon?.versions.find((v) => v.version === packed.version);
+
+      if (existingVersion) {
+        if (existingVersion.sha256 !== packed.sha256) {
+          throw new Error(
+            `Immutability violation: ${packed.id}@${packed.version} is already published with sha256=${existingVersion.sha256}, but external/${folderName} builds to sha256=${packed.sha256}. Bump the version instead.`,
+          );
+        }
+        if (isCutover) {
+          packagesToUpload.set(packed.file, packed.bytes);
+        } else {
+          skippedPackages.push(packed.file);
+        }
+      } else {
+        packagesToUpload.set(packed.file, packed.bytes);
+      }
+
+      const versions: IndexVersionEntry[] = existingAddon
+        ? existingAddon.versions.map((v) => ({ ...v }))
+        : [];
+      if (!existingVersion) {
+        versions.push(buildVersionEntry(packed, true));
+      }
+      versions.sort((a, b) => compareSemver(a.version, b.version));
+
+      const newest = versions[versions.length - 1]!;
+      const listing =
+        newest.version === packed.version || !existingAddon?.listing
+          ? packed.listing
+          : existingAddon.listing;
+      registerNames(packed.id, listing.name, `external/${folderName}`);
+
+      const nextEntry: IndexAddonEntry = {
+        id: packed.id,
+        listing,
+        versions,
+      };
+      nextAddonsById.set(packed.id, nextEntry);
+
+      const prevCat = liveCatalogById.get(packed.id);
+      const reusablePrevSource =
+        prevCat?.version === newest.version &&
+        prevCat.source &&
+        prevCat.source.endsWith(`/external/${folderName}`)
+          ? prevCat.source
+          : undefined;
+      if (newest.version !== packed.version && existingAddon?.listing) {
+        catalogAddons.push(
+          catalogEntryFromLiveChecked(
+            nextEntry,
+            { repository: reusablePrevSource ?? resolveExternalSourceUrl(opts.repoRoot, folderName) },
+            prevCat,
+            nowStr,
+          ),
+        );
+      } else {
+        const entryUpdated = prevCat?.version === packed.version ? prevCat.updated : nowStr;
+        const sourceUrl =
+          packed.listing.source ??
+          reusablePrevSource ??
+          resolveExternalSourceUrl(opts.repoRoot, folderName);
+        catalogAddons.push(
+          catalogEntryFromPacked(packed, {
+            group: "checked",
+            source: sourceUrl,
+            updated: entryUpdated,
+          }),
+        );
+      }
+    }
+  }
+
   // 3. Process third-party add-ons from registry/*.json
   const registryDir = join(opts.repoRoot, "registry");
   if (existsSync(registryDir)) {
@@ -469,7 +618,7 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
       .sort();
 
     if (regFiles.length > 0) {
-      const ctx = loadValidationContext(opts.repoRoot);
+      const ctx = getValidationCtx();
       for (const fileName of regFiles) {
         const filePath = join(registryDir, fileName);
         const raw = JSON.parse(readFileSync(filePath, "utf8"));
@@ -478,11 +627,17 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
           throw new Error(`Invalid registry file ${fileName}:\n${parsed.errors.join("\n")}`);
         }
         const entry = parsed.entry;
+        if (nextAddonsById.has(entry.id)) {
+          throw new Error(
+            `Duplicate add-on id "${entry.id}" in registry/${fileName}: already provided by examples/ or external/`,
+          );
+        }
         const existingAddon = liveAddonsById.get(entry.id);
         const existingVersion = existingAddon?.versions.find((v) => v.version === entry.version);
 
-        if (existingAddon && existingVersion && existingAddon.listing) {
-          // Unchanged id@version: skip cloning and skip re-uploading!
+        if (!isCutover && existingAddon && existingVersion && existingAddon.listing) {
+          // Unchanged id@version (and not seeding a fresh cutover bucket): skip cloning and re-uploading!
+          registerNames(entry.id, existingAddon.listing.name, `registry/${fileName}`);
           skippedPackages.push(existingVersion.file);
           nextAddonsById.set(entry.id, existingAddon);
           catalogAddons.push(
@@ -491,7 +646,7 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
           continue;
         }
 
-        // New id or new version: clone, validate, and pack
+        // New id, new version, or cutover bucket seed: clone, validate, and pack
         const validated = validateRegistryFile(filePath, ctx, { clone: opts.cloneFn });
         if (!validated.ok || !validated.packed) {
           throw new Error(
@@ -515,26 +670,34 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
         }
         versions.sort((a, b) => compareSemver(a.version, b.version));
 
-        const newest = versions[versions.length - 1];
+        const newest = versions[versions.length - 1]!;
         const listing =
           newest.version === packed.version || !existingAddon?.listing
             ? packed.listing
             : existingAddon.listing;
+        registerNames(packed.id, listing.name, `registry/${fileName}`);
 
-        nextAddonsById.set(packed.id, {
+        const nextEntry: IndexAddonEntry = {
           id: packed.id,
           listing,
           versions,
-        });
+        };
+        nextAddonsById.set(packed.id, nextEntry);
 
-        const sourceUrl = packed.manifest.source ?? entry.repository ?? packed.manifest.homepage ?? "";
-        catalogAddons.push(
-          catalogEntryFromPacked(packed, {
-            group: "checked",
-            source: sourceUrl,
-            updated: nowStr,
-          }),
-        );
+        const prevCat = liveCatalogById.get(packed.id);
+        if (newest.version !== packed.version && existingAddon?.listing) {
+          catalogAddons.push(catalogEntryFromLiveChecked(nextEntry, entry, prevCat, nowStr));
+        } else {
+          const entryUpdated = prevCat?.version === newest.version ? prevCat.updated : nowStr;
+          const sourceUrl = packed.listing.source ?? entry.repository ?? packed.listing.homepage ?? "";
+          catalogAddons.push(
+            catalogEntryFromPacked(packed, {
+              group: "checked",
+              source: sourceUrl,
+              updated: entryUpdated,
+            }),
+          );
+        }
       }
     }
   }

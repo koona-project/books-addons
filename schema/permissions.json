@@ -1,0 +1,48 @@
+{
+  "about": "Plain-English catalog wording for add-on kinds, categories, and permissions, generated from Koona Books' English locale (src/locales/en/addons.json) and screen metadata by src/features/addons/authorsDocs.test.ts. Read by koona-project/books-addons and addme.dev.",
+  "kinds": {
+    "send_target": "Send target",
+    "device_profiles": "Reader profiles",
+    "import_source": "Import source",
+    "reading_sync": "Reading sync",
+    "book_info": "Book information",
+    "book_action": "Book action",
+    "list_export": "List exporter",
+    "list_import": "List importer"
+  },
+  "categories": {
+    "send": "Send",
+    "import": "Import",
+    "sync": "Sync",
+    "info": "Info",
+    "tools": "Tools"
+  },
+  "permission_keys": [
+    "network",
+    "secrets",
+    "sign_in",
+    "reading_state",
+    "library_organize",
+    "input_file",
+    "book_query",
+    "book_details",
+    "links"
+  ],
+  "lines": {
+    "network_host": "Reaches {{hosts}} on the internet",
+    "network_host_wildcard": "any site whose name ends in {{suffix}}",
+    "network_local_device": "Reaches one device on your network, at the address you give",
+    "network_named_server": "Reaches one server whose address you type",
+    "secrets": "Reads the password you type into its form",
+    "sign_in": "Signs you in at {{host}}, in your browser, and then acts in your account there",
+    "reading_state_sync": "Sees the reading state of the books you sync",
+    "reading_state_tools_file": "Changes the reading status of your books from a file you pick, after you confirm",
+    "reading_state_tools": "Sees the reading status and dates of the books you choose",
+    "library_organize": "Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
+    "input_file": "Reads one file you pick ({{kinds}})",
+    "book_query": "Sees the title, authors and ISBN of the books you look up",
+    "book_details": "Sees the details of the books you choose",
+    "links": "Opens pages at {{hosts}} with the title, author and ISBN of the book you choose",
+    "no_network": "Does not use the network"
+  }
+}

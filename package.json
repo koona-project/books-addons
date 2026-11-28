@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "bun test",
+    "check-local": "bun scripts/check-local.ts",
     "validate-pr": "bun scripts/validate-pr.ts",
     "publish": "bun scripts/publish.ts"
   }

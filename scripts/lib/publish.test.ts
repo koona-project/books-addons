@@ -291,6 +291,7 @@ describe("publish", () => {
           summary: { en: "Copy book citations as Markdown" },
           category: "tools",
           author: { name: "Jane Doe", url: "https://janedoe.dev" },
+          source: "https://janedoe.dev",
           license: "MIT",
           permissions: { book_details: true },
           privacy: { sends: [], collects: [] },
@@ -342,8 +343,9 @@ describe("publish", () => {
       expect(idx.addons[0].versions[0].author).toBe("Jane Doe");
       const cat = JSON.parse(res1.catalogJson);
       expect(cat.addons[0].group).toBe("checked");
+      expect(cat.addons[0].source).toBe("https://janedoe.dev/");
 
-      // Second run: unchanged -> MUST NOT re-clone!
+      // Second run: unchanged -> MUST NOT re-clone or spuriously republish normalized source URL!
       const res2 = await runPublish({
         repoRoot: fakeRepo,
         baseUrl: "https://addons.test/books/v1/",
@@ -356,6 +358,54 @@ describe("publish", () => {
       });
       expect(res2.changed).toBe(false);
       expect(cloneCalls).toBe(1);
+
+      // Maintenance patch (publishing 0.9.1 when 1.0.0 is already live) keeps 1.0.0 in catalog.json
+      writeFileSync(
+        join(addonSrc, "addon.json"),
+        JSON.stringify({
+          schema: 1,
+          id: "dev.janedoe.notes",
+          version: "0.9.1",
+          api: 1,
+          min_app: "1.0.0",
+          name: { en: "Old Shelf Notes" },
+          summary: { en: "Older maintenance release" },
+          category: "tools",
+          author: { name: "Jane Doe", url: "https://janedoe.dev" },
+          source: "https://janedoe.dev",
+          license: "MIT",
+          permissions: { book_details: true },
+          privacy: { sends: [], collects: [] },
+          provides: [{ type: "book_action", id: "copy_note", entry: "notes.lua", gives: "text" }],
+        }),
+      );
+      writeFileSync(
+        join(fakeRepo, "registry", "dev.janedoe.notes.json"),
+        JSON.stringify({
+          id: "dev.janedoe.notes",
+          version: "0.9.1",
+          repository: "https://github.com/janedoe/notes",
+          folder: "",
+          commit: "fedcba9876543210fedcba9876543210fedcba98",
+          license: "MIT",
+        }),
+      );
+      const res3 = await runPublish({
+        repoRoot: fakeRepo,
+        baseUrl: "https://addons.test/books/v1/",
+        signingKeyPem: privatePem,
+        keysFilePath: keysPath,
+        s3: mock.s3,
+        fetchFn: mock.fetchFn,
+        cloneFn,
+        now: new Date("2026-11-29T10:00:00Z"),
+        log: () => {},
+      });
+      expect(res3.changed).toBe(true);
+      expect(res3.uploadedPackages).toEqual(["dev.janedoe.notes-0.9.1.kbooksaddon"]);
+      const cat3 = JSON.parse(res3.catalogJson);
+      expect(cat3.addons[0].version).toBe("1.0.0");
+      expect(cat3.addons[0].name).toBe("Shelf Notes");
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -489,5 +539,82 @@ describe("publish", () => {
       }),
     ).rejects.toThrow(/HTTP 503/);
     expect(failAttempts).toBe(3);
+  });
+
+  test("publishes external/* add-ons directly as checked, stays idempotent, and rejects duplicate registry ids", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "books-addons-ext-pub-"));
+    try {
+      const fakeRepo = makeExamplesRepo(tmp);
+      cpSync(join(repoRoot, "external"), join(fakeRepo, "external"), { recursive: true });
+      const { privatePem, rawPubB64 } = makeTestKeyPair();
+      const keysPath = join(tmp, "addons-keys.json");
+      writeFileSync(keysPath, JSON.stringify({ keys: [rawPubB64] }));
+
+      const mock = createMockR2();
+      const res1 = await runPublish({
+        repoRoot: fakeRepo,
+        baseUrl: "https://addons.test/books/v1/",
+        signingKeyPem: privatePem,
+        keysFilePath: keysPath,
+        s3: mock.s3,
+        fetchFn: mock.fetchFn,
+        now: new Date("2026-11-28T20:00:00Z"),
+        log: () => {},
+      });
+
+      expect(res1.changed).toBe(true);
+      expect(res1.uploadedPackages).toContain("dev.addme.goodreads-1.0.0.kbooksaddon");
+      expect(res1.uploadedPackages).toContain("dev.addme.xteink-card-1.0.0.kbooksaddon");
+
+      const idx = JSON.parse(res1.indexJson);
+      const gr = idx.addons.find((a: any) => a.id === "dev.addme.goodreads");
+      const xt = idx.addons.find((a: any) => a.id === "dev.addme.xteink-card");
+      expect(gr?.listing?.name?.en).toBe("Goodreads");
+      expect(gr?.versions?.[0]?.may).toContain("library_organize");
+      expect(xt?.listing?.name?.en).toBe("Xteink memory card");
+
+      const cat = JSON.parse(res1.catalogJson);
+      expect(cat.addons.find((a: any) => a.id === "dev.addme.goodreads")?.group).toBe("checked");
+      expect(cat.addons.find((a: any) => a.id === "dev.addme.xteink-card")?.group).toBe("checked");
+
+      // Second run is a no-op
+      const res2 = await runPublish({
+        repoRoot: fakeRepo,
+        baseUrl: "https://addons.test/books/v1/",
+        signingKeyPem: privatePem,
+        keysFilePath: keysPath,
+        s3: mock.s3,
+        fetchFn: mock.fetchFn,
+        now: new Date("2026-11-28T21:00:00Z"),
+        log: () => {},
+      });
+      expect(res2.changed).toBe(false);
+
+      // Duplicate ID in registry/ alongside external/ must fail
+      writeFileSync(
+        join(fakeRepo, "registry", "dev.addme.goodreads.json"),
+        JSON.stringify({
+          id: "dev.addme.goodreads",
+          version: "1.0.0",
+          repository: "https://github.com/koona-project/books-addons",
+          folder: "external/goodreads",
+          commit: "0123456789abcdef0123456789abcdef01234567",
+          license: "MIT",
+        }),
+      );
+      await expect(
+        runPublish({
+          repoRoot: fakeRepo,
+          baseUrl: "https://addons.test/books/v1/",
+          signingKeyPem: privatePem,
+          keysFilePath: keysPath,
+          s3: mock.s3,
+          fetchFn: mock.fetchFn,
+          log: () => {},
+        }),
+      ).rejects.toThrow(/Duplicate add-on id "dev\.addme\.goodreads"/);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "org.example.reader-profiles-starter",
+  "version": "0.1.0",
+  "api": 1,
+  "min_app": "0.1.0",
+  "name": { "en": "Example Reader card" },
+  "summary": { "en": "Sends books to the memory card of an Example Reader" },
+  "glyph": "reader",
+  "category": "send",
+  "author": { "name": "Your Name" },
+  "license": "MIT",
+  "works_with": { "devices": ["Example Reader"], "needs": "Memory card inserted in your computer" },
+  "tested": { "on": "Example Reader, firmware 1.0", "date": "2026-11-12" },
+  "permissions": {},
+  "privacy": { "sends": [], "collects": [] },
+  "provides": [
+    { "type": "device_profiles", "id": "example", "data": "profiles.json", "readers": ["example"] }
+  ]
+}

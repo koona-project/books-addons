@@ -198,4 +198,27 @@ describe("validate", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  test("validates external/goodreads and external/xteink-card add-on folders", () => {
+    for (const [id, folder] of [
+      ["dev.addme.goodreads", "external/goodreads"],
+      ["dev.addme.xteink-card", "external/xteink-card"],
+    ] as const) {
+      const entry: RegistryEntry = {
+        id,
+        version: "1.0.0",
+        repository: "https://github.com/koona-project/books-addons",
+        folder,
+        commit: "0123456789abcdef0123456789abcdef01234567",
+        license: "MIT",
+      };
+      const res = validateAddonFolder(join(repoRoot, folder), entry, ctx);
+      expect(res.errors).toEqual([]);
+      expect(res.ok).toBe(true);
+      expect(res.packed?.id).toBe(id);
+      if (id === "dev.addme.goodreads") {
+        expect(res.packed?.may).toContain("library_organize");
+      }
+    }
+  });
 });

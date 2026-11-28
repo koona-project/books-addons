@@ -38,6 +38,7 @@ describe("pack", () => {
         },
         secrets: true,
         reading_state: true,
+        library_organize: true,
         input_file: ["csv"],
         book_query: true,
         book_details: true,
@@ -78,6 +79,7 @@ describe("pack", () => {
     expect(may).toContain("network.named_server");
     expect(may).toContain("secrets");
     expect(may).toContain("reading_state");
+    expect(may).toContain("library_organize");
     expect(may).toContain("input_file:csv");
     expect(may).toContain("book_query");
     expect(may).toContain("book_details");
@@ -116,7 +118,7 @@ describe("pack", () => {
   test("packs all real examples and generates valid catalog entries", () => {
     const examplesDir = join(repoRoot, "examples");
     const folders = readdirSync(examplesDir).sort();
-    expect(folders.length).toBe(10);
+    expect(folders.length).toBe(9);
     expect(folders).toContain("wikidata");
 
     for (const folder of folders) {
@@ -135,14 +137,22 @@ describe("pack", () => {
       expect(cat.kinds.length).toBeGreaterThan(0);
       expect(cat.permissions.length).toBeGreaterThan(0);
 
-      // Plain-English permissions from codes should match manifest permissions (modulo host sort order)
+      // Plain-English permissions from codes must match manifest permissions identically for publish idempotency
       const fromManifest = plainEnglishPermissions(packed.manifest);
       const fromCodes = plainEnglishPermissionsFromCodes(packed.may, packed.manifest.category);
-      expect(fromCodes.length).toBe(fromManifest.length);
+      expect(fromCodes).toEqual(fromManifest);
     }
+
+    const gr = packAddonDir(join(repoRoot, "external", "goodreads"));
+    const grManifest = plainEnglishPermissions(gr.manifest);
+    const grCodes = plainEnglishPermissionsFromCodes(gr.may, gr.manifest.category);
+    expect(grManifest).toEqual(grCodes);
+    expect(grManifest).toContain(
+      "Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
+    );
   });
 
-  test("produces byte-identical SHA-256 to Rust packer for all 9 published 1.0.0 add-ons", () => {
+  test("produces byte-identical SHA-256 to Rust packer for all 8 remaining published 1.0.0 included add-ons", () => {
     const published: Record<string, string> = {
       "book-links": "13e40687e35e63e1c2914ef1f675852f094ac8316825fe693d0f575cd1cecea8",
       "book-list-csv": "f9eadf94815c59a63d13257f1d930b01a8eb1924f9dee127497c36cc0adce7b8",
@@ -152,7 +162,6 @@ describe("pack", () => {
       "koreader-sync": "94876cd5d4e140bab62cb0a36955fa8f2298c6e3da7a651f0e27cba4407252b8",
       "opds": "af15d2d53f485fd3366fe6f3cf7c1b1ffbf3af4bfc40dc67900bf64a2f962e43",
       "openlibrary": "17113175376ba191f7c24826b2f099ac600338ebe3073a40690bd772a06f2022",
-      "xteink-card": "4d3f5bdf943075b462397f1366feaa9785e7d8878583d8573136316ec2aad9fd",
     };
 
     for (const [folder, expectedSha256] of Object.entries(published)) {

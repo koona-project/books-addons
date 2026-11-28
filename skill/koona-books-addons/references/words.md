@@ -50,8 +50,8 @@ The rules of a locale file:
   tag is two or three lower-case letters, then up to three parts of two to eight letters or digits,
   each after a `-`. Any other file in `locales/` (a `README.md`, a file in a folder under it) is refused.
 - **It is flat**: one JSON object of key to text. No nesting, no number, no list, no `null`, no key twice.
-- **A key** is lower-case letters, digits, `_` and `.`, starts with a letter, and is at most 64
-  characters: `[a-z][a-z0-9_.]{0,63}`.
+- **A key** is lower-case letters, digits, `_` and `.`, starts with a letter, and is at most 80
+  characters: `[a-z][a-z0-9_.]{0,79}`.
 - **A text** is not empty, has no space at either end, holds at least one letter or digit, and holds no
   character nobody sees: no control character (not even a tab or a line end), no direction override, no
   zero-width character outside the words of a script that is spelled with one.
@@ -96,6 +96,7 @@ code.
 | `export.<id>.label` | The list exporter among the formats of **Save book list**, and on the add-on's page | **Required** |
 | `import.<id>.label` | The list importer on the add-on's page, beside **Choose file** | **Required** |
 | `setting.<key>` | The label of the setting's field, in the form that asks for it | **Required** for every setting |
+| `setting.<key>.<option>` | API level 2: the label of one option of a `choice` setting | **Required** for every option of a `choice` setting |
 | `setting.<key>.hint` | The line under the field of the server's address, in the server's form and the catalog form | The app's line |
 | `error.<code>` | Your words for a failure code (below) | The app's words, or its one sentence |
 
@@ -371,7 +372,7 @@ page, on its sheet, beside a reader it reaches in Devices and in the Send menu, 
 in the book's menu, and in the forms and dialogs of its readers, catalogs and syncs. It is one of these names:
 
 <!-- generated:ts:glyphs -->
-`panel`, `panel-r`, `help`, `info`, `search`, `filter`, `plus`, `minus`, `more`, `down`, `up`, `right`, `left`, `grid`, `list`, `sort`, `book`, `open`, `user`, `layers`, `tag`, `seal`, `copy`, `filex`, `file`, `trash`, `restore`, `bookmark`, `bookmark-fill`, `ribbon`, `collection`, `add-to`, `reader`, `usb`, `send`, `cable`, `ticket`, `mail`, `eject`, `check`, `lock`, `alert`, `x`, `img`, `import`, `export`, `folder`, `edit`, `pause`, `play`, `stop`, `star`, `gear`, `plug`, `addons`, `wifi`, `catalogue`, `history`, `clock`, `link`, `keyboard`, `sun`, `moon`, `toc`, `type`, `convert`, `drag`, `refresh`, `columns`, `shield`, `arrow-up`, `arrow-down`, `no-drop`, `database`, `drive`, `merge`, `ban`, `external`, `arrow-right`, `scroll`, `monitor`, `monitor-x`, `soon`
+`panel`, `panel-r`, `help`, `info`, `search`, `filter`, `plus`, `book-add`, `minus`, `more`, `down`, `up`, `right`, `left`, `view`, `grid`, `shelf`, `list`, `sort`, `book`, `open`, `stats`, `user`, `authors`, `layers`, `series`, `tag`, `seal`, `buyer-once`, `buyer-plus`, `copy`, `dups`, `filex`, `file`, `trash`, `restore`, `bookmark`, `bookmark-fill`, `ribbon`, `collection`, `add-to`, `reader`, `usb`, `send`, `cable`, `ticket`, `mail`, `eject`, `check`, `lock`, `alert`, `x`, `img`, `import`, `export`, `folder`, `edit`, `pause`, `play`, `stop`, `star`, `gear`, `plug`, `addons`, `wifi`, `catalogue`, `history`, `clock`, `link`, `keyboard`, `sun`, `moon`, `toc`, `type`, `convert`, `drag`, `refresh`, `sync`, `columns`, `shield`, `arrow-up`, `arrow-down`, `no-drop`, `database`, `drive`, `merge`, `ban`, `external`, `arrow-right`, `scroll`, `monitor`, `monitor-x`, `soon`, `comic`, `pages-grid`, `guided`, `view-opts`
 <!-- /generated -->
 
 The manifest takes any name of the right shape ([manifest.md](manifest.md)). One that is not in this

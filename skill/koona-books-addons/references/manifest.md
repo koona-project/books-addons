@@ -64,14 +64,14 @@ This table is printed from the app's own list of keys. A key that is not in it i
 | `author` | `name`, `url` |
 | `works_with` | `devices`, `needs` |
 | `tested` | `on`, `date` |
-| `permissions` | `network`, `secrets`, `reading_state`, `input_file`, `book_query`, `sign_in`, `book_details`, `links` |
+| `permissions` | `network`, `secrets`, `reading_state`, `input_file`, `book_query`, `sign_in`, `book_details`, `links`, `library_organize` |
 | `permissions.network` | `hosts`, `local_device`, `named_server`, `pace` |
 | `permissions.network.local_device` | `ports` |
 | `permissions.network.pace` | `per_minute`, `burst` |
 | `permissions.sign_in` | `kind`, `issuer`, `authorize`, `token`, `revoke`, `client_id`, `scopes` |
 | `permissions.links` | `hosts` |
 | `privacy` | `sends`, `collects` |
-| `settings[]` | `key`, `type`, `default`, `role` |
+| `settings[]` | `key`, `type`, `default`, `role`, `options` |
 | `provides[] send_target` | `type`, `id`, `entry`, `formats`, `converts`, `max_file_mb`, `can_list` |
 | `provides[] import_source` | `type`, `id`, `entry` |
 | `provides[] reading_sync` | `type`, `id`, `entry`, `directions`, `carries`, `match_by` |
@@ -112,7 +112,7 @@ This table is printed from the app's own list of keys. A key that is not in it i
 The current level of the host API is:
 
 <!-- generated:api-level -->
-`"api": 1`
+`"api": 2`
 <!-- /generated -->
 
 ### `author`
@@ -159,6 +159,7 @@ the person is shown for each and which add-ons may ask for which.
 | `sign_in` | an object, see below | The app signs the person in to a service for the add-on. For a reading sync only |
 | `book_details` | `true` | What a book is (title, authors, series, identifiers, tags) is handed to book actions and list exporters |
 | `links` | `{ "hosts": [...] }` | Where a link that a book action gives may lead |
+| `library_organize` | `true` | API level 2: allows a list importer to set favorite, rating, tags, collections, or identifiers |
 
 **A flag is `true` or `false`, and `false` is the same as leaving it out.** This holds for every key
 whose value is a boolean: `secrets`, `reading_state`, `book_query`, `book_details`, `named_server`,
@@ -299,9 +300,10 @@ label in the manifest: its words are the locale keys `setting.<key>` (required, 
 | Key | Required | What it is |
 | --- | --- | --- |
 | `key` | yes | The setting's name in `ctx.settings`: `a-z`, `0-9` and `_`, starting with a letter, 32 characters at most, each once |
-| `type` | yes | `text`, `secret`, `host` or `server`: see below |
-| `default` | no | What the field holds when the person leaves it empty. A `secret` has none |
+| `type` | yes | `text`, `secret`, `host`, `server`, or (API level 2) `choice`, `toggle`: see below |
+| `default` | no | What the field holds when the person leaves it empty (a boolean for `toggle`, one of `options` for `choice`, text otherwise). A `secret` has none |
 | `role` | no | What the setting means to the app itself: `folder`, `user` or `password`. Each at most once |
+| `options` | for `choice` | API level 2: 2 to 16 lower-case option ids (`[a-z][a-z0-9_]*`), each once; refused on all other setting types |
 
 | `type` | What it is | Rules |
 | --- | --- | --- |
@@ -309,6 +311,8 @@ label in the manifest: its words are the locale keys `setting.<key>` (required, 
 | `secret` | A password or a key, kept in the system keychain. Never in `ctx.settings`: a script asks for it with `koona.secret.get(key)` | Needs `permissions.secrets`. No `default` |
 | `host` | The address of a reader on the person's network | Needs `network.local_device`, which in turn needs exactly one `host` setting. Its `default` is a name (`reader.local`) or an IPv4 or IPv6 address |
 | `server` | The address of a server the person names | Needs `network.named_server`, which in turn needs exactly one `server` setting. Its `default` is a bare internet name (`sync.example.org`), with no scheme and no port |
+| `choice` | API level 2: one of a closed list of options | Requires `options` (2 to 16 ids); `default` must be one of `options`. Each option needs `setting.<key>.<option>` in `locales/en.json` |
+| `toggle` | API level 2: a boolean switch | `default` is `true` or `false`; handed to scripts as a Luau boolean in `ctx.settings` |
 
 | `role` | On a setting of type | For | What the app does with it |
 | --- | --- | --- | --- |
@@ -450,7 +454,7 @@ The extensions a list exporter may write:
 | `id` | yes | The importer's id |
 | `entry` | yes | The script |
 | `extensions` | yes | The extensions of the files it reads, one at least |
-| `carries` | yes | What a row may change, one at least of `status`, `progress`, `finished_at` |
+| `carries` | yes | What a row may change: `status`, `progress`, `finished_at`, and at API level 2 also `started_at`, `favorite`, `rating`, `tags`, `collections`, `identifiers` |
 
 ## What is refused together
 
@@ -528,6 +532,7 @@ A reading sync that reaches a service must say that reading state goes there:
 | `permissions.sign_in.scopes` | 16 |
 | `permissions.sign_in.client_id` | 200 characters |
 | `settings` | 16 |
+| Options of a `choice` setting | 2 to 16 |
 | A text setting's `default` | 200 characters |
 | `provides` | 8 entries |
 | A file the manifest names (`entry`, `data`) | 100 characters, 3 parts at most (`a/b/c.lua`) |
@@ -536,7 +541,7 @@ A reading sync that reaches a service must say that reading state goes there:
 | A book action's `max_books` | 1 to 100 |
 | A list exporter's `file_name` | 40 characters |
 | Readers of a `device_profiles` entry | 1 to 8 |
-| A label (`action.<id>.label`, `export.<id>.label`, `import.<id>.label`, `setting.<key>`) | 60 characters |
+| A label (`action.<id>.label`, `export.<id>.label`, `import.<id>.label`, `setting.<key>`, `setting.<key>.<option>`) | 60 characters |
 <!-- /generated -->
 
 Text a person reads (a name, a summary, an author, a device) must hold a letter or a digit. Lengths

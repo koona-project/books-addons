@@ -75,7 +75,7 @@ function createMockR2() {
 }
 
 describe("publish", () => {
-  test("fresh bucket publishes all 11 examples, skips unchanged on second run, refuses mutation", async () => {
+  test("fresh bucket publishes all examples, skips unchanged on second run, refuses mutation", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "books-addons-pub-test-"));
     try {
       const { privatePem, rawPubB64 } = makeTestKeyPair();

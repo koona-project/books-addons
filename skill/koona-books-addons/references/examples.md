@@ -1,7 +1,8 @@
-# The nine examples
+# The included examples
 
 Nine add-ons come with Koona Books. They are in `../examples/`, exactly as the app ships them, and each
-is run by the app's own tests. Between them they use every kind of thing an add-on can add.
+is run by the app's own tests. (For a data-only reader profiles add-on, see the starter in
+`../templates/reader-profiles/`.)
 
 They are written by Koona, so their `id` starts with `app.koona.` and their author is Koona. **Do not
 copy one to start your own**: the app refuses that id and that name from anyone else. Copy a starter from
@@ -11,7 +12,7 @@ Read them in this order. Each one adds a single new idea to the one before.
 
 | # | Add-on | Folder | Kind | What it shows |
 | --- | --- | --- | --- | --- |
-| 1 | Xteink memory card | `../examples/xteink-card/` | reader profiles | An add-on with no code at all |
+| 1 | Reader profiles starter | `../templates/reader-profiles/` | reader profiles | An add-on with no code at all |
 | 2 | Book links | `../examples/book-links/` | two link actions | The smallest script; one file serving two entries by `ctx.id` |
 | 3 | Citations | `../examples/citations/` | a text action, a list exporter | Books in, text out; many books at once |
 | 4 | Book list as CSV | `../examples/book-list-csv/` | a list exporter, a list importer | `koona.csv`, `koona.date`, reading state, rows read from a file |
@@ -24,21 +25,25 @@ Read them in this order. Each one adds a single new idea to the one before.
 Every folder has the same files: `addon.json`, the script, `locales/en.json` with `es.json` and
 `de.json` beside it, `README.md` and `CHANGELOG.md`.
 
-## 1. Xteink memory card: no code
+## 1. Reader profiles: no code
 
 The whole add-on is a manifest and this data file. It teaches the app that a memory card with a
-`.crosspoint` folder on it is an Xteink X4, which formats it takes, and where books go.
+`.example-reader` folder on it is an Example Reader, which formats it takes, and where books go.
 
-<!-- generated:file ../examples/xteink-card/profiles.json -->
+<!-- generated:file ../templates/reader-profiles/profiles.json -->
 ```json
 {
   "schema": 1,
   "profiles": [
-    { "id": "x4", "name": "Xteink X4",
-      "markers": [[".crosspoint"]],
-      "formats": ["epub", "txt"], "converts": ["epub"],
+    {
+      "id": "example",
+      "name": "Example Reader",
+      "markers": [[".example-reader"]],
+      "formats": ["epub", "txt"],
+      "converts": ["epub"],
       "pattern": "{author}",
-      "protected": [".crosspoint"] }
+      "protected": [".example-reader"]
+    }
   ]
 }
 ```

@@ -43,7 +43,7 @@ sees the functions of that level and of the levels below it, and nothing of a la
 with no function at your level is not there at all, so `koona.csv` would be `nil` at a level below
 the one `csv` came with. A function, once added at a level, is never removed or moved.
 
-<!-- sample:returns [1, true] -->
+<!-- sample:returns [2, true] -->
 ```lua
 return { koona.api, koona.csv ~= nil }
 ```
@@ -568,12 +568,13 @@ It raises:
 | `not_utf8` | the text is not UTF-8 |
 | `bad_argument` | the text is not text |
 
-**There is no lenient mode.** A file with a stray quote (`1,x"y`), a quote never closed, or, with a
-header, a row longer than the header is refused whole as `bad_format`; nothing of it is read. A row
-shorter than the header is fine. Without a header (`header = false`) rows of any length are read, so
-a script that must take a file with ragged rows reads it that way and names the columns itself. A
-stray quote cannot be read either way: a list importer catches the error and answers `not_a_list`
-([tools.md](tools.md)).
+**Lenient mode (API level 2).** By default (`lenient = false`), a file with a stray quote
+(`1,x"y`), trailing text after a closing quote, a quote never closed, or, with a header, a row longer
+than the header is refused whole as `bad_format`. At API level 2, pass `{ lenient = true }` to keep
+quotes inside unquoted cells (such as Goodreads `="0441172717"`), append trailing text after a closing
+quote, and truncate extra trailing cells on rows wider than the header; all size, row, column, cell
+and NUL bounds still hold. At API level 1, `lenient` raises `bad_option`. A row shorter than the
+header is always fine. Without a header (`header = false`) rows of any length are read.
 
 <!-- sample:returns [false, "bad_format", 2, 3, false] -->
 ```lua

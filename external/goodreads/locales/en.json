@@ -1,0 +1,19 @@
+{
+  "does": "Imports Goodreads CSV and GDPR review.json exports, exports Goodreads CSV, and opens books on Goodreads.",
+  "changes": "First version",
+  "import.csv.label": "Goodreads CSV",
+  "import.gdpr_reviews.label": "Goodreads GDPR reviews (JSON)",
+  "export.csv.label": "Goodreads CSV",
+  "action.find.label": "Find on Goodreads",
+  "setting.shelves_as": "Import shelves as",
+  "setting.shelves_as.collections": "Collections",
+  "setting.shelves_as.tags": "Tags",
+  "setting.shelves_as.ignore": "Ignore",
+  "setting.favorite_from": "Mark as favorite",
+  "setting.favorite_from.four_plus": "4 and 5 stars",
+  "setting.favorite_from.five_only": "5 stars only",
+  "setting.favorite_from.none": "Never",
+  "setting.import_ratings": "Import star ratings",
+  "error.not_a_list": "This file does not look like a Goodreads export.",
+  "error.too_large": "This file is too large to import or export at once."
+}

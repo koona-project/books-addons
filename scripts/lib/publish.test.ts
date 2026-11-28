@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -17,6 +17,16 @@ import {
 
 const repoRoot = resolve(import.meta.dir, "../..");
 const EXAMPLE_COUNT = readdirSync(join(repoRoot, "examples")).length;
+
+/** Copies `examples/`, `schema/`, and `withdrawn.json` with an empty `registry/` so unit tests stay offline. */
+function makeExamplesRepo(tmp: string): string {
+  const dir = join(tmp, "examples-repo");
+  mkdirSync(join(dir, "registry"), { recursive: true });
+  cpSync(join(repoRoot, "examples"), join(dir, "examples"), { recursive: true });
+  cpSync(join(repoRoot, "schema"), join(dir, "schema"), { recursive: true });
+  cpSync(join(repoRoot, "withdrawn.json"), join(dir, "withdrawn.json"));
+  return dir;
+}
 
 function makeTestKeyPair() {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -78,6 +88,7 @@ describe("publish", () => {
   test("fresh bucket publishes all examples, skips unchanged on second run, refuses mutation", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "books-addons-pub-test-"));
     try {
+      const examplesRepo = makeExamplesRepo(tmp);
       const { privatePem, rawPubB64 } = makeTestKeyPair();
       const keysPath = join(tmp, "addons-keys.json");
       writeFileSync(keysPath, JSON.stringify({ keys: [rawPubB64] }));
@@ -87,7 +98,7 @@ describe("publish", () => {
 
       // 1. First publish to fresh bucket
       const res1 = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         baseUrl: "https://addons.test/books/v1/",
         signingKeyPem: privatePem,
         keysFilePath: keysPath,
@@ -137,7 +148,7 @@ describe("publish", () => {
       const writesBefore = mock.writes.length;
       const logs2: string[] = [];
       const res2 = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         baseUrl: "https://addons.test/books/v1/",
         signingKeyPem: privatePem,
         keysFilePath: keysPath,
@@ -162,7 +173,7 @@ describe("publish", () => {
 
       await expect(
         runPublish({
-          repoRoot,
+          repoRoot: examplesRepo,
           baseUrl: "https://addons.test/books/v1/",
           signingKeyPem: privatePem,
           keysFilePath: keysPath,
@@ -179,6 +190,7 @@ describe("publish", () => {
   test("aborts before uploading anything when signing key does not match addons-keys.json", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "books-addons-badkey-"));
     try {
+      const examplesRepo = makeExamplesRepo(tmp);
       const k1 = makeTestKeyPair();
       const k2 = makeTestKeyPair();
       const keysPath = join(tmp, "addons-keys.json");
@@ -187,7 +199,7 @@ describe("publish", () => {
       const mock = createMockR2();
       await expect(
         runPublish({
-          repoRoot,
+          repoRoot: examplesRepo,
           baseUrl: "https://addons.test/books/v1/",
           signingKeyPem: k1.privatePem,
           keysFilePath: keysPath,
@@ -205,13 +217,14 @@ describe("publish", () => {
   test("supports --dry-run and --out local folder mode", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "books-addons-out-"));
     try {
+      const examplesRepo = makeExamplesRepo(tmp);
       const { privatePem, rawPubB64 } = makeTestKeyPair();
       const keysPath = join(tmp, "addons-keys.json");
       writeFileSync(keysPath, JSON.stringify({ keys: [rawPubB64] }));
 
       const outDir = join(tmp, "dist");
       const res = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         outDir,
         signingKeyPem: privatePem,
         keysFilePath: keysPath,
@@ -230,7 +243,7 @@ describe("publish", () => {
       // Dry-run touches nothing
       const mock = createMockR2();
       const dryRes = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         baseUrl: "https://addons.test/books/v1/",
         dryRun: true,
         signingKeyPem: privatePem,
@@ -351,6 +364,7 @@ describe("publish", () => {
   test("supports pre-DNS cutover with separate --live-url (VPS) and --verify-url (R2)", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "books-addons-cutover-"));
     try {
+      const examplesRepo = makeExamplesRepo(tmp);
       const { privatePem, rawPubB64 } = makeTestKeyPair();
       const keysPath = join(tmp, "addons-keys.json");
       writeFileSync(keysPath, JSON.stringify({ keys: [rawPubB64] }));
@@ -362,7 +376,7 @@ describe("publish", () => {
       // First pack locally to get exact hash for book-links
       const initialOut = join(tmp, "init");
       const initRes = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         outDir: initialOut,
         signingKeyPem: privatePem,
         keysFilePath: keysPath,
@@ -392,7 +406,7 @@ describe("publish", () => {
       };
 
       const res = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         liveUrl: "https://vps.test/books/v1/",
         verifyUrl: "https://r2.test/books/v1/",
         signingKeyPem: privatePem,

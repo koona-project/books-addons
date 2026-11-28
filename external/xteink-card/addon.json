@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "app.koona.xteink-card",
+  "id": "dev.addme.xteink-card",
   "version": "1.0.0",
   "api": 1,
   "min_app": "0.1.0",
@@ -12,7 +12,7 @@
   },
   "glyph": "reader",
   "category": "send",
-  "author": { "name": "Koona", "url": "https://koona.app" },
+  "author": { "name": "addme.dev", "url": "https://addme.dev" },
   "license": "MIT",
   "works_with": { "devices": ["Xteink X4"], "needs": "CrossPoint on the reader" },
   "permissions": {},

@@ -77,10 +77,11 @@ Read this before you plan an add-on. Each of these is how the app is today, and 
 - **`koona.progress` is shown only during a reading sync** ([host-api.md](host-api.md#koonaprogress)).
 - **`koona.json.encode` cannot write a `null` inside a map from a table**: a `nil` field is absent
   ([host-api.md](host-api.md#koonajsonencode)).
-- **`koona.csv.decode` has no lenient mode**: a stray quote, or a row longer than the header, refuses
-  the whole file ([host-api.md](host-api.md#koonacsvdecode)).
-- **A list importer reads JSON or XML of one text at most** (`koona.json.decode` and `koona.xml.parse`
-  take one text), while CSV may be as long as a picked file ([limits.md](limits.md#values)).
+- **`koona.csv.decode` lenient mode requires API level 2**: pass `{ lenient = true }` to tolerate
+  stray quotes inside unquoted cells (such as Goodreads `="0441172717"`), trailing characters after
+  closing quotes, and rows wider than the header ([host-api.md](host-api.md#koonacsvdecode)).
+- **A list importer at API level 2 may decode JSON up to a picked file's text size** (`koona.json.decode`),
+  while `koona.xml.parse` and other points stay at one text ([limits.md](limits.md#values)).
 - **What changed in a version (`changes`) is not shown** for an add-on from a folder or a file
   ([words.md](words.md#changes-what-changed-in-this-version)).
 

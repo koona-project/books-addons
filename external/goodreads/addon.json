@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "dev.addme.goodreads",
+  "version": "1.0.0",
+  "api": 2,
+  "min_app": "2.1.0",
+  "name": {
+    "en": "Goodreads",
+    "ru": "Goodreads"
+  },
+  "summary": {
+    "en": "Import and export Goodreads reading lists, shelves, and ratings, and open books on Goodreads",
+    "ru": "Импорт и экспорт списков чтения, полок и оценок Goodreads, а также поиск книг на Goodreads"
+  },
+  "glyph": "book",
+  "category": "tools",
+  "author": { "name": "addme.dev", "url": "https://addme.dev" },
+  "license": "MIT",
+  "permissions": {
+    "book_details": true,
+    "reading_state": true,
+    "library_organize": true,
+    "input_file": ["csv", "json"],
+    "links": { "hosts": ["www.goodreads.com"] }
+  },
+  "privacy": {
+    "sends": ["book_details_in_links"],
+    "collects": []
+  },
+  "settings": [
+    {
+      "key": "shelves_as",
+      "type": "choice",
+      "options": ["collections", "tags", "ignore"],
+      "default": "collections"
+    },
+    {
+      "key": "favorite_from",
+      "type": "choice",
+      "options": ["four_plus", "five_only", "none"],
+      "default": "four_plus"
+    },
+    {
+      "key": "import_ratings",
+      "type": "toggle",
+      "default": true
+    }
+  ],
+  "provides": [
+    {
+      "type": "list_import",
+      "id": "csv",
+      "entry": "goodreads.lua",
+      "extensions": ["csv"],
+      "carries": ["status", "finished_at", "favorite", "rating", "tags", "collections", "identifiers"]
+    },
+    {
+      "type": "list_import",
+      "id": "gdpr_reviews",
+      "entry": "goodreads.lua",
+      "extensions": ["json"],
+      "carries": ["status", "finished_at", "started_at", "favorite", "rating"]
+    },
+    {
+      "type": "list_export",
+      "id": "csv",
+      "entry": "goodreads.lua",
+      "extension": "csv",
+      "file_name": "goodreads-export"
+    },
+    {
+      "type": "book_action",
+      "id": "find",
+      "entry": "goodreads.lua",
+      "gives": "link",
+      "host": "www.goodreads.com"
+    }
+  ]
+}

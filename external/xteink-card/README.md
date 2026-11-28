@@ -21,8 +21,3 @@ no file on your computer. Koona Books copies the books to the card itself.
 
 An Xteink X4 running CrossPoint, and a way to put its memory card into your computer. To send without
 taking the card out, use CrossPoint over Wi-Fi.
-
-## How it was checked
-
-By Koona Books' own tests on 12 November 2026, which read this description under the rules for anyone's
-add-on. It has not yet been tried with a reader's card in a computer.

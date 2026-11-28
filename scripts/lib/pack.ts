@@ -41,6 +41,7 @@ export interface ManifestPermissions {
   };
   secrets?: boolean;
   reading_state?: boolean;
+  library_organize?: boolean;
   input_file?: string[];
   book_query?: boolean;
   book_details?: boolean;
@@ -334,6 +335,9 @@ export function permissionCodes(permissions: ManifestPermissions | undefined): s
   }
   if (permissions.reading_state) {
     codes.push("reading_state");
+  }
+  if (permissions.library_organize) {
+    codes.push("library_organize");
   }
   for (const ext of permissions.input_file ?? []) {
     codes.push(`input_file:${ext}`);
@@ -640,6 +644,8 @@ export function plainEnglishPermissions(manifest: Manifest): string[] {
       } else {
         lines.push("Sees the reading state of the books you sync");
       }
+    } else if (key === "library_organize") {
+      lines.push("Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm");
     } else if (key === "input_file") {
       lines.push(`Reads one file you pick (${([] as string[]).concat(value as string[]).join(", ")})`);
     } else if (key === "book_query") {
@@ -672,6 +678,7 @@ export function plainEnglishPermissionsFromCodes(may: readonly string[], categor
   let namedServer = false;
   let secrets = false;
   let readingState = false;
+  let libraryOrganize = false;
   const inputFiles: string[] = [];
   let bookQuery = false;
   let bookDetails = false;
@@ -691,6 +698,8 @@ export function plainEnglishPermissionsFromCodes(may: readonly string[], categor
       secrets = true;
     } else if (code === "reading_state") {
       readingState = true;
+    } else if (code === "library_organize") {
+      libraryOrganize = true;
     } else if (code.startsWith("input_file:")) {
       inputFiles.push(code.slice("input_file:".length));
     } else if (code === "book_query") {
@@ -722,6 +731,9 @@ export function plainEnglishPermissionsFromCodes(may: readonly string[], categor
     } else {
       lines.push("Sees the reading state of the books you sync");
     }
+  }
+  if (libraryOrganize) {
+    lines.push("Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm");
   }
   if (inputFiles.length > 0) {
     lines.push(`Reads one file you pick (${inputFiles.join(", ")})`);

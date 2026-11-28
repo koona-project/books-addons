@@ -140,7 +140,12 @@ local function plain(node)
   end
   text = trim(text:gsub("%s+", " "))
   if text == "" then return nil end
-  return text:sub(1, 4000)
+  if #text > 4000 then
+    local at = 4000
+    while at > 0 and text:byte(at + 1) >= 128 and text:byte(at + 1) < 192 do at = at - 1 end
+    return text:sub(1, at)
+  end
+  return text
 end
 
 local function atom(node, name)

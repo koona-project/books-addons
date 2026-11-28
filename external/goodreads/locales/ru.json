@@ -1,0 +1,19 @@
+{
+  "does": "Импортирует CSV и GDPR review.json из Goodreads, экспортирует список в формате Goodreads CSV и открывает книги на Goodreads.",
+  "changes": "Первая версия",
+  "import.csv.label": "Goodreads CSV",
+  "import.gdpr_reviews.label": "Отзывы Goodreads GDPR (JSON)",
+  "export.csv.label": "Goodreads CSV",
+  "action.find.label": "Найти на Goodreads",
+  "setting.shelves_as": "Импортировать полки как",
+  "setting.shelves_as.collections": "Коллекции",
+  "setting.shelves_as.tags": "Теги",
+  "setting.shelves_as.ignore": "Не импортировать",
+  "setting.favorite_from": "Добавлять в избранное",
+  "setting.favorite_from.four_plus": "4 и 5 звёзд",
+  "setting.favorite_from.five_only": "Только 5 звёзд",
+  "setting.favorite_from.none": "Никогда",
+  "setting.import_ratings": "Импортировать оценки",
+  "error.not_a_list": "Этот файл не похож на экспорт Goodreads.",
+  "error.too_large": "Этот файл слишком велик для импорта или экспорта за один раз."
+}

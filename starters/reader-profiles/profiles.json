@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "profiles": [
+    {
+      "id": "example",
+      "name": "Example Reader",
+      "markers": [[".example-reader"]],
+      "formats": ["epub", "txt"],
+      "converts": ["epub"],
+      "pattern": "{author}",
+      "protected": [".example-reader"]
+    }
+  ]
+}

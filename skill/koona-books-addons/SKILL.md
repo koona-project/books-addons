@@ -23,7 +23,7 @@ request:
 | The person wants | Kind (`type`) | Category | Read | Start from |
 | --- | --- | --- | --- | --- |
 | Send books to a reader over the network | `send_target` | `send` | `references/send-target.md` | `templates/send/` |
-| A reader's memory card or drive recognized | `device_profiles` | `send` | `references/reader-profiles.md` | the manifest of `templates/send/`; the data file modeled on `examples/xteink-card/` |
+| A reader's memory card or drive recognized | `device_profiles` | `send` | `references/reader-profiles.md` | `templates/reader-profiles/` |
 | Browse or search a catalog and add books | `import_source` | `import` | `references/import-source.md` | `templates/import/` |
 | Reading progress, status or shelves in step with a service | `reading_sync` | `sync` | `references/reading-sync.md` | `templates/sync/` |
 | Book details or covers from a site | `book_info` | `info` | `references/book-info.md` | `templates/info/` |

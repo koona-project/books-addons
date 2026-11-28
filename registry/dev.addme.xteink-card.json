@@ -1,8 +1,0 @@
-{
-  "id": "dev.addme.xteink-card",
-  "version": "1.0.0",
-  "repository": "https://github.com/koona-project/books-addons",
-  "folder": "external/xteink-card",
-  "commit": "ca8a28471deda97859ea2360c8b1879a4972aca6",
-  "license": "MIT"
-}

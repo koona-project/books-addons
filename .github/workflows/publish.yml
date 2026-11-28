@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "examples/**"
+      - "external/**"
       - "registry/**"
       - "withdrawn.json"
   workflow_dispatch:

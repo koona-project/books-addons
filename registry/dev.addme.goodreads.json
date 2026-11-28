@@ -1,8 +1,0 @@
-{
-  "id": "dev.addme.goodreads",
-  "version": "1.0.0",
-  "repository": "https://github.com/koona-project/books-addons",
-  "folder": "external/goodreads",
-  "commit": "ca8a28471deda97859ea2360c8b1879a4972aca6",
-  "license": "MIT"
-}

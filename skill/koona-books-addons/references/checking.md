@@ -74,11 +74,7 @@ fill them in, or replace the file with your license's text.
     of them, or under `.example`, `.test`, `.invalid` or `localhost` (`placeholder_host`): those
     are reserved for examples, and nobody's service is there.
 
-An author cannot run this tool today. Loading the add-on from a folder checks the package and the
-manifest and rules 1, 2 and 4, holds it to rule 9 when you install it, and writes a warning line in the add-on's log for each name rule 8
-finds ([testing.md](testing.md#the-api-check)); it does not check rule 3 against the list, or rules 5
-to 7 and 10 (a starter loads as it is, so that you can try it before you rename it). Check those by
-hand against this page.
+Loading the add-on from a folder in Koona Books checks the package, the manifest, rules 1, 2 and 4, holds it to rule 9 when you install it, and writes a warning line in the add-on's log for each name rule 8 finds ([testing.md](testing.md#the-api-check)). To check rules 3, 5 to 7 and 10 before submitting, use https://addme.dev/books/submit — it validates either a local folder or a public GitHub repository right in the browser and prepares the pull request file for you.
 
 ### What a person reads for
 

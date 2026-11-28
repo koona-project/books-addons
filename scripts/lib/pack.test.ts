@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   buildListing,
   catalogEntryFromPacked,
+  KIND_LABELS,
   mayCodes,
   packAddonDir,
   permissionsDigest,
@@ -168,6 +169,34 @@ describe("pack", () => {
       const packed = packAddonDir(join(repoRoot, "examples", folder));
       expect(packed.sha256).toBe(expectedSha256);
     }
+  });
+
+  test("matches every Rust contract vector in schema/contract-vectors.json", () => {
+    const data = JSON.parse(readFileSync(join(repoRoot, "schema", "contract-vectors.json"), "utf8")) as {
+      vectors: Array<{
+        name: string;
+        manifest: Manifest;
+        may: string[];
+        tells: string[];
+        permissions: string;
+      }>;
+    };
+    expect(data.vectors.length).toBeGreaterThanOrEqual(15);
+
+    for (const vec of data.vectors) {
+      expect(mayCodes(vec.manifest), `${vec.name}: may`).toEqual(vec.may);
+      expect(privacyCodes(vec.manifest.privacy), `${vec.name}: tells`).toEqual(vec.tells);
+      expect(permissionsDigest(vec.manifest), `${vec.name}: permissions digest`).toBe(vec.permissions);
+
+      const lines = plainEnglishPermissions(vec.manifest);
+      expect(lines.length, `${vec.name}: permissions wording`).toBeGreaterThan(0);
+      expect(plainEnglishPermissionsFromCodes(vec.may, vec.manifest.category)).toEqual(lines);
+    }
+
+    const perms = JSON.parse(readFileSync(join(repoRoot, "schema", "permissions.json"), "utf8")) as {
+      kinds: Record<string, string>;
+    };
+    expect(KIND_LABELS).toEqual(perms.kinds);
   });
 
   test("rejects disallowed file extensions and BOM", () => {

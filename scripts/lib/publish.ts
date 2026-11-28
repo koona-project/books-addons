@@ -16,7 +16,9 @@ import {
   loadValidationContext,
   validateRegistryEntry,
   validateRegistryFile,
+  validateStandaloneAddonDir,
   type RegistryEntry,
+  type ValidationContext,
 } from "./validate.ts";
 
 export const DEFAULT_BASE_URL = "https://addons.koona.app/books/v1/";
@@ -366,6 +368,18 @@ function catalogEntryFromLiveChecked(
   };
 }
 
+function resolveExternalSourceUrl(repoRoot: string, folderName: string, manifestSource?: string): string {
+  if (manifestSource) return manifestSource;
+  const res = Bun.spawnSync(["git", "log", "-n", "1", "--format=%H", "--", `external/${folderName}`], {
+    cwd: repoRoot,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const sha = res.exitCode === 0 ? res.stdout.toString().trim() : "";
+  const ref = /^[0-9a-f]{40}$/.test(sha) ? sha : "main";
+  return `https://github.com/koona-project/books-addons/tree/${ref}/external/${folderName}`;
+}
+
 export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
   const log = opts.log ?? ((msg: string) => console.log(msg));
   const fetchFn: FetchLike = opts.fetchFn ?? (fetch as FetchLike);
@@ -461,6 +475,81 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
     }
   }
 
+  let validationCtx: ValidationContext | null = null;
+  const getValidationCtx = () => {
+    validationCtx ??= loadValidationContext(opts.repoRoot);
+    return validationCtx;
+  };
+
+  // 2b. Pack first-party checked add-ons directly from external/*
+  const externalDir = join(opts.repoRoot, "external");
+  if (existsSync(externalDir)) {
+    const folderNames = readdirSync(externalDir).sort();
+    for (const folderName of folderNames) {
+      const dir = join(externalDir, folderName);
+      if (!existsSync(join(dir, "addon.json"))) continue;
+
+      const validated = validateStandaloneAddonDir(dir, getValidationCtx());
+      if (!validated.ok || !validated.packed) {
+        throw new Error(
+          `External add-on external/${folderName} failed validation:\n${validated.errors.join("\n")}`,
+        );
+      }
+      const packed = validated.packed;
+      if (nextAddonsById.has(packed.id)) {
+        throw new Error(`Duplicate add-on id "${packed.id}" in external/${folderName}`);
+      }
+
+      const existingAddon = liveAddonsById.get(packed.id);
+      const existingVersion = existingAddon?.versions.find((v) => v.version === packed.version);
+
+      if (existingVersion) {
+        if (existingVersion.sha256 !== packed.sha256) {
+          throw new Error(
+            `Immutability violation: ${packed.id}@${packed.version} is already published with sha256=${existingVersion.sha256}, but external/${folderName} builds to sha256=${packed.sha256}. Bump the version instead.`,
+          );
+        }
+        if (isCutover) {
+          packagesToUpload.set(packed.file, packed.bytes);
+        } else {
+          skippedPackages.push(packed.file);
+        }
+      } else {
+        packagesToUpload.set(packed.file, packed.bytes);
+      }
+
+      const versions: IndexVersionEntry[] = existingAddon
+        ? existingAddon.versions.map((v) => ({ ...v }))
+        : [];
+      if (!existingVersion) {
+        versions.push(buildVersionEntry(packed, true));
+      }
+      versions.sort((a, b) => compareSemver(a.version, b.version));
+
+      const newest = versions[versions.length - 1];
+      const listing =
+        newest.version === packed.version || !existingAddon?.listing
+          ? packed.listing
+          : existingAddon.listing;
+
+      nextAddonsById.set(packed.id, {
+        id: packed.id,
+        listing,
+        versions,
+      });
+
+      const prevCat = liveCatalogById.get(packed.id);
+      const entryUpdated = prevCat?.version === packed.version ? prevCat.updated : nowStr;
+      catalogAddons.push(
+        catalogEntryFromPacked(packed, {
+          group: "checked",
+          source: resolveExternalSourceUrl(opts.repoRoot, folderName, packed.manifest.source),
+          updated: entryUpdated,
+        }),
+      );
+    }
+  }
+
   // 3. Process third-party add-ons from registry/*.json
   const registryDir = join(opts.repoRoot, "registry");
   if (existsSync(registryDir)) {
@@ -469,7 +558,7 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
       .sort();
 
     if (regFiles.length > 0) {
-      const ctx = loadValidationContext(opts.repoRoot);
+      const ctx = getValidationCtx();
       for (const fileName of regFiles) {
         const filePath = join(registryDir, fileName);
         const raw = JSON.parse(readFileSync(filePath, "utf8"));
@@ -478,6 +567,11 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
           throw new Error(`Invalid registry file ${fileName}:\n${parsed.errors.join("\n")}`);
         }
         const entry = parsed.entry;
+        if (nextAddonsById.has(entry.id)) {
+          throw new Error(
+            `Duplicate add-on id "${entry.id}" in registry/${fileName}: already provided by examples/ or external/`,
+          );
+        }
         const existingAddon = liveAddonsById.get(entry.id);
         const existingVersion = existingAddon?.versions.find((v) => v.version === entry.version);
 

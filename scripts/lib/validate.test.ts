@@ -6,10 +6,12 @@ import {
   checkAgainstLiveIndex,
   checkLicenseText,
   checkPlaceholders,
+  cloneAtCommit,
   loadValidationContext,
   validateAddonFolder,
   validateRegistryEntry,
   validateRegistryFile,
+  validateStandaloneAddonDir,
   type RegistryEntry,
 } from "./validate.ts";
 
@@ -199,20 +201,12 @@ describe("validate", () => {
     }
   });
 
-  test("validates external/goodreads and external/xteink-card add-on folders", () => {
+  test("validates external/goodreads and external/xteink-card via validateStandaloneAddonDir", () => {
     for (const [id, folder] of [
       ["dev.addme.goodreads", "external/goodreads"],
       ["dev.addme.xteink-card", "external/xteink-card"],
     ] as const) {
-      const entry: RegistryEntry = {
-        id,
-        version: "1.0.0",
-        repository: "https://github.com/koona-project/books-addons",
-        folder,
-        commit: "0123456789abcdef0123456789abcdef01234567",
-        license: "MIT",
-      };
-      const res = validateAddonFolder(join(repoRoot, folder), entry, ctx);
+      const res = validateStandaloneAddonDir(join(repoRoot, folder), ctx);
       expect(res.errors).toEqual([]);
       expect(res.ok).toBe(true);
       expect(res.packed?.id).toBe(id);
@@ -220,5 +214,20 @@ describe("validate", () => {
         expect(res.packed?.may).toContain("library_organize");
       }
     }
+  });
+
+  test("cloneAtCommit rejects option-injection and non-GitHub inputs before spawning git", () => {
+    expect(() =>
+      cloneAtCommit("https://github.com/owner/repo", "--upload-pack=evil"),
+    ).toThrow(/non-40-hex/);
+    expect(() =>
+      cloneAtCommit("--upload-pack=evil", "0123456789abcdef0123456789abcdef01234567"),
+    ).toThrow(/non-GitHub/);
+    expect(() =>
+      cloneAtCommit("file:///etc/passwd", "0123456789abcdef0123456789abcdef01234567"),
+    ).toThrow(/non-GitHub/);
+    expect(() =>
+      cloneAtCommit("https://github.com/owner/repo.git", "0123456789abcdef0123456789abcdef01234567"),
+    ).toThrow(/non-GitHub/);
   });
 });

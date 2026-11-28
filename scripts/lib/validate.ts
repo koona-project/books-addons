@@ -1,6 +1,6 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { packAddonDir, type Manifest, type PackedAddon } from "./pack.ts";
 import { validateJsonSchema } from "./schema.ts";
 
@@ -274,35 +274,64 @@ export function checkPlaceholders(manifest: Manifest, rules: ReviewRules): strin
 }
 
 /**
- * Clones a git repository at an exact 40-char commit SHA into a fresh temp directory.
+ * Clones a git repository at an exact 40-char commit SHA into a fresh temp directory,
+ * with hardened git flags against LFS smudge, symlink traversal, file:// redirects,
+ * CRLF mutation, submodules, oversized blobs, and flag injection.
  */
 export function cloneAtCommit(repository: string, commit: string): string {
+  if (!GITHUB_REPO_RE.test(repository) || repository.endsWith(".git")) {
+    throw new Error(`Refusing to clone non-GitHub repository URL: "${repository}"`);
+  }
+  if (!COMMIT_RE.test(commit)) {
+    throw new Error(`Refusing to clone non-40-hex commit SHA: "${commit}"`);
+  }
+
   const dir = mkdtempSync(join(tmpdir(), "books-addons-clone-"));
   try {
     const run = (args: string[]) =>
-      Bun.spawnSync(["git", ...args], {
-        cwd: dir,
-        stdout: "pipe",
-        stderr: "pipe",
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
-      });
+      Bun.spawnSync(
+        [
+          "git",
+          "-c",
+          "protocol.file.allow=never",
+          "-c",
+          "core.symlinks=false",
+          "-c",
+          "core.autocrlf=false",
+          ...args,
+        ],
+        {
+          cwd: dir,
+          stdout: "pipe",
+          stderr: "pipe",
+          timeout: 60_000,
+          env: {
+            ...process.env,
+            GIT_TERMINAL_PROMPT: "0",
+            GIT_LFS_SKIP_SMUDGE: "1",
+          },
+        },
+      );
 
     let res = run(["init", "-q"]);
     if (res.exitCode !== 0) throw new Error(`git init failed: ${res.stderr.toString().trim()}`);
 
-    res = run(["remote", "add", "origin", repository]);
+    res = run(["remote", "add", "--", "origin", repository]);
     if (res.exitCode !== 0) throw new Error(`git remote add failed: ${res.stderr.toString().trim()}`);
 
-    // Try shallow fetch of exact commit first; fall back to unshallow fetch if host rejects uploadpack.allowReachableSHA1InWant
-    res = run(["fetch", "--depth", "1", "origin", commit]);
+    // Try shallow partial fetch of exact commit first; fall back if server rejects partial/shallow commit fetch.
+    res = run(["fetch", "--depth", "1", "--filter=blob:limit=2m", "--no-recurse-submodules", "origin", commit]);
     if (res.exitCode !== 0) {
-      res = run(["fetch", "origin"]);
+      res = run(["fetch", "--depth", "1", "--no-recurse-submodules", "origin", commit]);
+    }
+    if (res.exitCode !== 0) {
+      res = run(["fetch", "--filter=blob:limit=2m", "--no-recurse-submodules", "origin"]);
       if (res.exitCode !== 0) {
         throw new Error(`git fetch ${repository} failed: ${res.stderr.toString().trim()}`);
       }
     }
 
-    res = run(["checkout", "--detach", commit]);
+    res = run(["checkout", "--detach", "--no-recurse-submodules", commit]);
     if (res.exitCode !== 0) {
       throw new Error(`git checkout ${commit} failed: ${res.stderr.toString().trim()}`);
     }
@@ -320,12 +349,50 @@ export function cloneAtCommit(repository: string, commit: string): string {
 }
 
 /**
+ * Checks syntax of every `.lua` file in a packed add-on using `luau-compile`, when available.
+ */
+export function checkLuauSyntax(
+  files: ReadonlyMap<string, Uint8Array>,
+  luauCompileBin?: string,
+): string[] {
+  if (!luauCompileBin) return [];
+  const luaFiles = [...files.entries()].filter(([name]) => name.endsWith(".lua"));
+  if (luaFiles.length === 0) return [];
+
+  const tmp = mkdtempSync(join(tmpdir(), "books-addons-luau-"));
+  const errors: string[] = [];
+  try {
+    for (const [name, bytes] of luaFiles) {
+      const target = join(tmp, name);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, bytes);
+      const res = Bun.spawnSync([luauCompileBin, "--binary", target], {
+        stdout: "pipe",
+        stderr: "pipe",
+        timeout: 15_000,
+      });
+      if (res.exitCode !== 0) {
+        const msg = (res.stderr.toString().trim() || res.stdout.toString().trim() || `exit ${res.exitCode}`).replace(
+          target,
+          name,
+        );
+        errors.push(`Luau syntax error in "${name}": ${msg}`);
+      }
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  return errors;
+}
+
+/**
  * Validates an unpacked add-on directory against a registry entry and all checked-list rules.
  */
 export function validateAddonFolder(
   addonDir: string,
   entry: RegistryEntry,
   ctx: ValidationContext,
+  opts: { luauCompile?: string } = {},
 ): ValidationResult {
   const errors: string[] = [];
 
@@ -412,7 +479,54 @@ export function validateAddonFolder(
     errors.push(licenseProblem);
   }
 
+  // 8. Optional Luau syntax check (via luau-compile in CI or locally)
+  if (packed && opts.luauCompile) {
+    errors.push(...checkLuauSyntax(packed.files, opts.luauCompile));
+  }
+
   return { ok: errors.length === 0, entry, errors, packed };
+}
+
+/**
+ * Validates a standalone local add-on folder (such as `external/<folder>` or an author's local checkout)
+ * without requiring a `registry/<id>.json` pointer file.
+ */
+export function validateStandaloneAddonDir(
+  addonDir: string,
+  ctx: ValidationContext,
+  opts: { luauCompile?: string } = {},
+): ValidationResult {
+  const emptyEntry: RegistryEntry = {
+    id: "",
+    version: "",
+    repository: "",
+    folder: basename(addonDir),
+    commit: "",
+    license: "",
+  };
+  if (!existsSync(addonDir) || !statSync(addonDir).isDirectory()) {
+    return { ok: false, entry: emptyEntry, errors: [`Add-on folder "${addonDir}" does not exist`] };
+  }
+  const manifestPath = join(addonDir, "addon.json");
+  if (!existsSync(manifestPath)) {
+    return { ok: false, entry: emptyEntry, errors: ["Missing addon.json in add-on folder"] };
+  }
+  let manifest: Partial<Manifest>;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Partial<Manifest>;
+  } catch (err) {
+    return { ok: false, entry: emptyEntry, errors: [`Invalid JSON in addon.json: ${(err as Error).message}`] };
+  }
+
+  const entry: RegistryEntry = {
+    id: typeof manifest.id === "string" ? manifest.id : "",
+    version: typeof manifest.version === "string" ? manifest.version : "",
+    repository: "",
+    folder: basename(addonDir),
+    commit: "",
+    license: typeof manifest.license === "string" ? manifest.license : "",
+  };
+  return validateAddonFolder(addonDir, entry, ctx, opts);
 }
 
 /**
@@ -421,7 +535,7 @@ export function validateAddonFolder(
 export function validateRegistryFile(
   filePath: string,
   ctx: ValidationContext,
-  opts: { clone?: (repo: string, commit: string) => string } = {},
+  opts: { clone?: (repo: string, commit: string) => string; luauCompile?: string } = {},
 ): ValidationResult {
   const fileName = basename(filePath);
   let raw: unknown;
@@ -474,7 +588,7 @@ export function validateRegistryFile(
     if (addonReal !== rootReal && !addonReal.startsWith(`${rootReal}${sep}`)) {
       return { ok: false, entry, errors: [`Folder "${entry.folder}" escapes repository root`] };
     }
-    return validateAddonFolder(addonReal, entry, ctx);
+    return validateAddonFolder(addonReal, entry, ctx, { luauCompile: opts.luauCompile });
   } finally {
     if (!opts.clone) {
       rmSync(clonedDir, { recursive: true, force: true });
@@ -491,10 +605,10 @@ export interface LiveIndexLike {
 
 /**
  * Checks that an already-published `id@version` in the live index is not being mutated
- * (e.g. by pointing `registry/<id>.json` at a new commit without bumping `version`).
+ * (e.g. by changing `external/<folder>` or `registry/<id>.json` without bumping `version`).
  */
 export function checkAgainstLiveIndex(
-  entry: RegistryEntry,
+  entry: Pick<RegistryEntry, "id" | "version"> & { commit?: string },
   packed: PackedAddon,
   liveIndex: LiveIndexLike | null,
 ): string | null {
@@ -503,7 +617,8 @@ export function checkAgainstLiveIndex(
   const liveVersion = liveAddon?.versions.find((v) => v.version === entry.version);
   if (!liveVersion) return null;
   if (liveVersion.sha256 !== packed.sha256) {
-    return `Immutability violation: ${entry.id}@${entry.version} is already published with sha256=${liveVersion.sha256}, but commit ${entry.commit} packs to ${packed.sha256}. Bump version instead of mutating a published version.`;
+    const where = entry.commit ? `commit ${entry.commit}` : "current files";
+    return `Immutability violation: ${entry.id}@${entry.version} is already published with sha256=${liveVersion.sha256}, but ${where} packs to ${packed.sha256}. Bump version instead of mutating a published version.`;
   }
   return null;
 }

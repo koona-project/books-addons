@@ -5,11 +5,13 @@ import { DEFAULT_BASE_URL, fetchLiveJson, type IndexFile } from "./lib/publish.t
 import {
   checkAgainstLiveIndex,
   checkLuauSyntax,
+  foldNameKey,
   loadValidationContext,
   validateRegistryFile,
   validateStandaloneAddonDir,
 } from "./lib/validate.ts";
 
+const USAGE = "Usage: bun scripts/validate-pr.ts [--live-url <url>] [--offline] [--require-luau] [registry-file...]";
 const repoRoot = resolve(import.meta.dir, "..");
 const ctx = loadValidationContext(repoRoot);
 
@@ -20,14 +22,26 @@ const fileArgs: string[] = [];
 
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
-  if (argv[i] === "--live-url") {
-    liveUrl = argv[++i];
-  } else if (argv[i] === "--offline") {
+  const token = argv[i]!;
+  if (token === "--help" || token === "-h") {
+    console.log(USAGE);
+    process.exit(0);
+  } else if (token === "--live-url") {
+    const val = argv[++i];
+    if (!val || val.startsWith("-")) {
+      console.error(`--live-url requires a URL\n${USAGE}`);
+      process.exit(2);
+    }
+    liveUrl = val;
+  } else if (token === "--offline") {
     offline = true;
-  } else if (argv[i] === "--require-luau") {
+  } else if (token === "--require-luau") {
     requireLuau = true;
+  } else if (token.startsWith("-")) {
+    console.error(`Unknown option: ${token}\n${USAGE}`);
+    process.exit(2);
   } else {
-    fileArgs.push(argv[i]);
+    fileArgs.push(token);
   }
 }
 
@@ -61,6 +75,24 @@ if (!offline) {
 
 let failed = false;
 const seenIds = new Map<string, string>();
+const seenNames = new Map<string, string>();
+
+function checkNames(id: string, names: Record<string, string> | undefined, sourceLabel: string): string[] {
+  const errs: string[] = [];
+  if (!names) return errs;
+  for (const [lang, label] of Object.entries(names)) {
+    if (typeof label !== "string") continue;
+    const key = foldNameKey(label);
+    if (!key) continue;
+    const prev = seenNames.get(key);
+    if (prev && prev !== id) {
+      errs.push(`name.${lang} "${label}" conflicts with already listed add-on "${prev}" (name_taken)`);
+    } else {
+      seenNames.set(key, id);
+    }
+  }
+  return errs;
+}
 
 // 1. Verify all included examples pack cleanly and respect live immutability
 const examplesDir = join(repoRoot, "examples");
@@ -72,11 +104,15 @@ if (existsSync(examplesDir)) {
     if (!existsSync(join(dir, "addon.json"))) continue;
     try {
       const p = packAddonDir(dir);
+      const dup = seenIds.get(p.id);
+      const nameErrors = checkNames(p.id, p.manifest.name, `examples/${name}`);
       const luaErrors = checkLuauSyntax(p.files, luauCompile);
       const immutabilityError = checkAgainstLiveIndex({ id: p.id, version: p.version }, p, liveIndex);
-      if (luaErrors.length > 0 || immutabilityError) {
+      if (dup || nameErrors.length > 0 || luaErrors.length > 0 || immutabilityError) {
         failed = true;
         console.error(`FAIL example ${name}:`);
+        if (dup) console.error(`  - Duplicate add-on id "${p.id}" already defined by ${dup}`);
+        for (const err of nameErrors) console.error(`  - ${err}`);
         for (const err of luaErrors) console.error(`  - ${err}`);
         if (immutabilityError) console.error(`  - ${immutabilityError}`);
         continue;
@@ -103,11 +139,13 @@ if (existsSync(externalDir)) {
     const result = validateStandaloneAddonDir(dir, ctx, { luauCompile });
     if (result.ok && result.packed) {
       const dup = seenIds.get(result.packed.id);
+      const nameErrors = checkNames(result.packed.id, result.packed.manifest.name, `external/${name}`);
       const immutabilityError = checkAgainstLiveIndex(result.entry, result.packed, liveIndex);
-      if (dup || immutabilityError) {
+      if (dup || nameErrors.length > 0 || immutabilityError) {
         failed = true;
         console.error(`FAIL external/${name}:`);
         if (dup) console.error(`  - Duplicate add-on id "${result.packed.id}" already defined by ${dup}`);
+        for (const err of nameErrors) console.error(`  - ${err}`);
         if (immutabilityError) console.error(`  - ${immutabilityError}`);
       } else {
         seenIds.set(result.packed.id, `external/${name}`);
@@ -135,11 +173,13 @@ if (filesToCheck.length === 0) {
     const result = validateRegistryFile(filePath, ctx, { luauCompile });
     if (result.ok && result.packed) {
       const dup = seenIds.get(result.entry.id);
+      const nameErrors = checkNames(result.entry.id, result.packed.manifest.name, filePath);
       const immutabilityError = checkAgainstLiveIndex(result.entry, result.packed, liveIndex);
-      if (dup || immutabilityError) {
+      if (dup || nameErrors.length > 0 || immutabilityError) {
         failed = true;
         console.error(`FAIL registry ${filePath}:`);
         if (dup) console.error(`  - Duplicate add-on id "${result.entry.id}" already defined by ${dup}`);
+        for (const err of nameErrors) console.error(`  - ${err}`);
         if (immutabilityError) console.error(`  - ${immutabilityError}`);
       } else {
         seenIds.set(result.entry.id, filePath);

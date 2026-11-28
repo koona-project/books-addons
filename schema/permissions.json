@@ -1,5 +1,5 @@
 {
-  "about": "Plain-English catalog wording for add-on kinds, categories, and permissions, generated from Koona Books' English locale (src/locales/en/addons.json) by src/features/addons/authorsDocs.test.ts. Read by koona-project/books-addons and addme.dev.",
+  "about": "Plain-English catalog wording for add-on kinds, categories, and permissions, generated from Koona Books' English locale (src/locales/en/addons.json) and screen metadata by src/features/addons/authorsDocs.test.ts. Read by koona-project/books-addons and addme.dev.",
   "kinds": {
     "send_target": "Send target",
     "device_profiles": "Reader profiles",

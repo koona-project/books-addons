@@ -195,8 +195,23 @@ describe("pack", () => {
 
     const perms = JSON.parse(readFileSync(join(repoRoot, "schema", "permissions.json"), "utf8")) as {
       kinds: Record<string, string>;
+      permission_keys: string[];
     };
     expect(KIND_LABELS).toEqual(perms.kinds);
+    expect(perms.permission_keys).toEqual([
+      "network",
+      "secrets",
+      "sign_in",
+      "reading_state",
+      "library_organize",
+      "input_file",
+      "book_query",
+      "book_details",
+      "links",
+    ]);
+    expect(() => plainEnglishPermissionsFromCodes(["unknown_future_perm"], "tools")).toThrow(
+      /Unknown permission code/,
+    );
   });
 
   test("rejects disallowed file extensions and BOM", () => {

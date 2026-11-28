@@ -13,6 +13,7 @@ import {
   type PackedAddon,
 } from "./pack.ts";
 import {
+  foldNameKey,
   loadValidationContext,
   validateRegistryEntry,
   validateRegistryFile,
@@ -420,7 +421,22 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
   const packagesToUpload = new Map<string, Uint8Array>();
   const skippedPackages: string[] = [];
   const nextAddonsById = new Map<string, IndexAddonEntry>();
+  const seenNames = new Map<string, string>();
   const catalogAddons: CatalogAddon[] = [];
+
+  const registerNames = (id: string, names: Record<string, string> | undefined, label: string) => {
+    if (!names) return;
+    for (const [lang, text] of Object.entries(names)) {
+      if (typeof text !== "string") continue;
+      const key = foldNameKey(text);
+      if (!key) continue;
+      const prev = seenNames.get(key);
+      if (prev && prev !== id) {
+        throw new Error(`Name collision (name_taken): ${label} name.${lang} "${text}" conflicts with "${prev}"`);
+      }
+      seenNames.set(key, id);
+    }
+  };
 
   // 2. Pack included add-ons from examples/
   const examplesDir = join(opts.repoRoot, "examples");
@@ -431,6 +447,10 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
       if (!existsSync(join(dir, "addon.json"))) continue;
 
       const packed = packAddonDir(dir);
+      if (nextAddonsById.has(packed.id)) {
+        throw new Error(`Duplicate add-on id "${packed.id}" in examples/${folderName}`);
+      }
+      registerNames(packed.id, packed.manifest.name, `examples/${folderName}`);
       const existingAddon = liveAddonsById.get(packed.id);
       const existingVersion = existingAddon?.versions.find((v) => v.version === packed.version);
 
@@ -499,6 +519,7 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
       if (nextAddonsById.has(packed.id)) {
         throw new Error(`Duplicate add-on id "${packed.id}" in external/${folderName}`);
       }
+      registerNames(packed.id, packed.manifest.name, `external/${folderName}`);
 
       const existingAddon = liveAddonsById.get(packed.id);
       const existingVersion = existingAddon?.versions.find((v) => v.version === packed.version);
@@ -539,11 +560,17 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
       });
 
       const prevCat = liveCatalogById.get(packed.id);
-      const entryUpdated = prevCat?.version === packed.version ? prevCat.updated : nowStr;
+      const unchangedVersion = prevCat?.version === packed.version;
+      const entryUpdated = unchangedVersion ? prevCat.updated : nowStr;
+      const sourceUrl =
+        packed.manifest.source ??
+        (unchangedVersion && prevCat?.source
+          ? prevCat.source
+          : resolveExternalSourceUrl(opts.repoRoot, folderName));
       catalogAddons.push(
         catalogEntryFromPacked(packed, {
           group: "checked",
-          source: resolveExternalSourceUrl(opts.repoRoot, folderName, packed.manifest.source),
+          source: sourceUrl,
           updated: entryUpdated,
         }),
       );
@@ -575,8 +602,9 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
         const existingAddon = liveAddonsById.get(entry.id);
         const existingVersion = existingAddon?.versions.find((v) => v.version === entry.version);
 
-        if (existingAddon && existingVersion && existingAddon.listing) {
-          // Unchanged id@version: skip cloning and skip re-uploading!
+        if (!isCutover && existingAddon && existingVersion && existingAddon.listing) {
+          // Unchanged id@version (and not seeding a fresh cutover bucket): skip cloning and re-uploading!
+          registerNames(entry.id, existingAddon.listing.name, `registry/${fileName}`);
           skippedPackages.push(existingVersion.file);
           nextAddonsById.set(entry.id, existingAddon);
           catalogAddons.push(
@@ -585,7 +613,7 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
           continue;
         }
 
-        // New id or new version: clone, validate, and pack
+        // New id, new version, or cutover bucket seed: clone, validate, and pack
         const validated = validateRegistryFile(filePath, ctx, { clone: opts.cloneFn });
         if (!validated.ok || !validated.packed) {
           throw new Error(
@@ -593,6 +621,7 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
           );
         }
         const packed = validated.packed;
+        registerNames(packed.id, packed.manifest.name, `registry/${fileName}`);
         if (existingVersion && existingVersion.sha256 !== packed.sha256) {
           throw new Error(
             `Immutability violation: ${packed.id}@${packed.version} is already published with different SHA-256.`,

@@ -388,9 +388,7 @@ export function providesCodes(manifest: Manifest): string[] {
         for (const c of entry.carries ?? []) {
           codes.push(`${head}.carries:${c}`);
         }
-        if (entry.match_by) {
-          codes.push(`${head}.match_by:${entry.match_by}`);
-        }
+        codes.push(`${head}.match_by:${entry.match_by ?? "identifiers"}`);
         break;
       case "list_import":
         for (const c of entry.carries ?? []) {
@@ -588,6 +586,37 @@ export function packAddonDir(dir: string): PackedAddon {
 export const KIND_LABELS: Record<string, string> = permissionsData.kinds;
 
 const PERMISSION_LINES = permissionsData.lines;
+const REQUIRED_LINE_KEYS = [
+  "network_host",
+  "network_host_wildcard",
+  "network_local_device",
+  "network_named_server",
+  "secrets",
+  "sign_in",
+  "reading_state_sync",
+  "reading_state_tools_file",
+  "reading_state_tools",
+  "library_organize",
+  "input_file",
+  "book_query",
+  "book_details",
+  "links",
+  "no_network",
+] as const;
+for (const key of REQUIRED_LINE_KEYS) {
+  if (typeof PERMISSION_LINES[key] !== "string" || !PERMISSION_LINES[key]) {
+    throw new Error(`schema/permissions.json is missing required line template "${key}"`);
+  }
+}
+
+const SIGN_IN_META_PREFIXES = [
+  "sign_in.scope:",
+  "sign_in.authorize:",
+  "sign_in.issuer:",
+  "sign_in.client:",
+  "sign_in.token:",
+  "sign_in.revoke:",
+];
 
 function formatLine(template: string, vars: Record<string, string> = {}): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? "");
@@ -652,6 +681,12 @@ export function plainEnglishPermissionsFromCodes(may: readonly string[], categor
       links.push(code.slice("links:".length));
     } else if (code.startsWith("sign_in:")) {
       signInHost = code.slice("sign_in:".length);
+    } else if (SIGN_IN_META_PREFIXES.some((prefix) => code.startsWith(prefix))) {
+      continue;
+    } else {
+      throw new Error(
+        `Unknown permission code "${code}" in plainEnglishPermissionsFromCodes — update scripts/lib/pack.ts and schema/permissions.json`,
+      );
     }
   }
 

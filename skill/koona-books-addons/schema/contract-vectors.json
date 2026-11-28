@@ -1,5 +1,5 @@
 {
-  "about": "Reference permission codes and digests computed by the app's add-ons crate over every manifest of schema.rs::taken(). Downstream packers test their implementation against every vector here.",
+  "about": "Reference permission codes and digests computed by the app's add-ons crate over every manifest of schema.rs::taken() plus contract edge cases. Downstream packers test their implementation against every vector here.",
   "vectors": [
     {
       "manifest": {
@@ -1481,6 +1481,147 @@
       "permissions": "51ef0bab5ce2e50ba0b04c50bf3bd353fa91e988c24b00bfc6b8c22e57a61212",
       "tells": [
         "sends.book_details_in_links"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Someone"
+        },
+        "category": "sync",
+        "id": "org.example.sync-defaults",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Sync Defaults"
+        },
+        "permissions": {
+          "network": {
+            "hosts": [
+              "api.example.org"
+            ]
+          },
+          "reading_state": true,
+          "sign_in": {
+            "authorize": "https://example.org/oauth/authorize",
+            "client_id": "sync-defaults",
+            "issuer": "https://api.example.org",
+            "kind": "oauth2_pkce",
+            "scopes": [
+              "read:shelf"
+            ],
+            "token": "https://api.example.org/oauth/token"
+          }
+        },
+        "privacy": {
+          "collects": [
+            "account"
+          ],
+          "sends": [
+            "reading_state_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "carries": [
+              "status"
+            ],
+            "directions": [
+              "from"
+            ],
+            "entry": "sync.lua",
+            "id": "svc",
+            "type": "reading_sync"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "en": "Reading sync with default match_by"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "network.host:api.example.org",
+        "provides.reading_sync:svc",
+        "provides.reading_sync:svc.carries:status",
+        "provides.reading_sync:svc.direction:from",
+        "provides.reading_sync:svc.match_by:identifiers",
+        "reading_state",
+        "sign_in.authorize:https://example.org/oauth/authorize",
+        "sign_in.client:sync-defaults",
+        "sign_in.issuer:api.example.org",
+        "sign_in.scope:read:shelf",
+        "sign_in.token:https://api.example.org/oauth/token",
+        "sign_in:example.org"
+      ],
+      "name": "edge: omitted match_by and revoke",
+      "permissions": "297ce01860cd0b67821515e1c59e33317ab8f723242f093f723fc6d49b6a10fc",
+      "tells": [
+        "collects.account",
+        "sends.reading_state_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Someone"
+        },
+        "category": "send",
+        "id": "org.example.ports-sort",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Ports Sort"
+        },
+        "permissions": {
+          "network": {
+            "local_device": {
+              "ports": [
+                80,
+                443
+              ]
+            }
+          }
+        },
+        "privacy": {
+          "sends": [
+            "book_files_to_your_device"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "send.lua",
+            "formats": [
+              "epub"
+            ],
+            "id": "reader",
+            "type": "send_target"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "default": "reader.local",
+            "key": "address",
+            "type": "host"
+          }
+        ],
+        "summary": {
+          "en": "Send to local reader on ports 80 and 443"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "network.local_device:443",
+        "network.local_device:80",
+        "provides.send_target:reader"
+      ],
+      "name": "edge: lexicographic ports and omitted collects",
+      "permissions": "d252011a98b5484f1639877960d29a3815baf7089d10cb70bfa3ff0e49882d57",
+      "tells": [
+        "sends.book_files_to_your_device"
       ]
     }
   ]

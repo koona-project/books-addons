@@ -604,68 +604,8 @@ export function plainEnglishKinds(manifest: Manifest): string[] {
   return seen;
 }
 
-function hostOf(address: string): string {
-  try {
-    return new URL(address).host;
-  } catch {
-    return address;
-  }
-}
-
 export function plainEnglishPermissions(manifest: Manifest): string[] {
-  const asked = manifest.permissions ?? {};
-  const tools = manifest.category === "tools";
-  const lines: string[] = [];
-
-  for (const [key, value] of Object.entries(asked)) {
-    if (value === false || value === null || value === undefined) continue;
-    if (key === "network") {
-      const net = value as NonNullable<ManifestPermissions["network"]>;
-      const hosts = (net.hosts ?? []).map((host) =>
-        host.startsWith("*.") ? `any site whose name ends in ${host.slice(1)}` : host,
-      );
-      if (hosts.length > 0) lines.push(`Reaches ${hosts.join(", ")} on the internet`);
-      if (net.local_device) lines.push("Reaches one device on your network, at the address you give");
-      if (net.named_server) lines.push("Reaches one server whose address you type");
-    } else if (key === "secrets") {
-      lines.push("Reads the password you type into its form");
-    } else if (key === "sign_in") {
-      const signIn = value as ManifestSignIn;
-      lines.push(
-        `Signs you in at ${hostOf(signIn.authorize ?? signIn.issuer ?? "its service")}, in your browser, and then acts in your account there`,
-      );
-    } else if (key === "reading_state") {
-      if (tools) {
-        lines.push(
-          asked.input_file
-            ? "Changes the reading status of your books from a file you pick, after you confirm"
-            : "Sees the reading status and dates of the books you choose",
-        );
-      } else {
-        lines.push("Sees the reading state of the books you sync");
-      }
-    } else if (key === "library_organize") {
-      lines.push("Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm");
-    } else if (key === "input_file") {
-      lines.push(`Reads one file you pick (${([] as string[]).concat(value as string[]).join(", ")})`);
-    } else if (key === "book_query") {
-      lines.push("Sees the title, authors and ISBN of the books you look up");
-    } else if (key === "book_details") {
-      lines.push("Sees the details of the books you choose");
-    } else if (key === "links") {
-      const links = value as { hosts?: string[] };
-      lines.push(
-        `Opens pages at ${(links.hosts ?? []).join(", ")} with the title, author and ISBN of the book you choose`,
-      );
-    } else {
-      lines.push(key);
-    }
-  }
-
-  if (!asked.network) {
-    lines.push("Does not use the network");
-  }
-  return lines;
+  return plainEnglishPermissionsFromCodes(mayCodes(manifest), manifest.category);
 }
 
 /**

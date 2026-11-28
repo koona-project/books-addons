@@ -137,11 +137,19 @@ describe("pack", () => {
       expect(cat.kinds.length).toBeGreaterThan(0);
       expect(cat.permissions.length).toBeGreaterThan(0);
 
-      // Plain-English permissions from codes should match manifest permissions (modulo host sort order)
+      // Plain-English permissions from codes must match manifest permissions identically for publish idempotency
       const fromManifest = plainEnglishPermissions(packed.manifest);
       const fromCodes = plainEnglishPermissionsFromCodes(packed.may, packed.manifest.category);
-      expect(fromCodes.length).toBe(fromManifest.length);
+      expect(fromCodes).toEqual(fromManifest);
     }
+
+    const gr = packAddonDir(join(repoRoot, "external", "goodreads"));
+    const grManifest = plainEnglishPermissions(gr.manifest);
+    const grCodes = plainEnglishPermissionsFromCodes(gr.may, gr.manifest.category);
+    expect(grManifest).toEqual(grCodes);
+    expect(grManifest).toContain(
+      "Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
+    );
   });
 
   test("produces byte-identical SHA-256 to Rust packer for all 8 remaining published 1.0.0 included add-ons", () => {

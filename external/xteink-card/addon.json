@@ -3,7 +3,7 @@
   "id": "dev.addme.xteink-card",
   "version": "1.0.0",
   "api": 1,
-  "min_app": "0.1.0",
+  "min_app": "2.1.0",
   "name": { "en": "Xteink memory card", "es": "Tarjeta de memoria Xteink", "de": "Xteink-Speicherkarte" },
   "summary": {
     "en": "Sends books to the memory card of an Xteink reader",

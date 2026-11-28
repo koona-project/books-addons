@@ -5,6 +5,8 @@ on:
     paths:
       - "registry/**"
       - "examples/**"
+      - "external/**"
+      - "schema/**"
       - "scripts/**"
 
 permissions:

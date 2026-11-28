@@ -7,6 +7,8 @@ import {
   checkLicenseText,
   checkPlaceholders,
   cloneAtCommit,
+  isPathInsideOrEqual,
+  isValidRepoSubfolder,
   loadValidationContext,
   validateAddonFolder,
   validateRegistryEntry,
@@ -229,5 +231,71 @@ describe("validate", () => {
     expect(() =>
       cloneAtCommit("https://github.com/owner/repo.git", "0123456789abcdef0123456789abcdef01234567"),
     ).toThrow(/non-GitHub/);
+    expect(() =>
+      cloneAtCommit("https://github.com/owner/repo", "0123456789abcdef0123456789abcdef01234567", "nonexistent\n/*"),
+    ).toThrow(/invalid folder/);
+    expect(() =>
+      cloneAtCommit("https://github.com/owner/repo", "0123456789abcdef0123456789abcdef01234567", ":(glob)foo/*"),
+    ).toThrow(/invalid folder/);
+  });
+
+  test("rejects newline, wildcard, pathspec magic, and option flags in folder", () => {
+    expect(isValidRepoSubfolder("")).toBe(true);
+    expect(isValidRepoSubfolder("external/goodreads")).toBe(true);
+    expect(isValidRepoSubfolder("addons/v1.0/my_addon")).toBe(true);
+
+    for (const bad of [
+      "nonexistent\n/*",
+      "addons/*",
+      "addons/?",
+      "addons/[a-z]",
+      ":(top)addons",
+      "-flag/sub",
+      "addons/-flag",
+      "../escape",
+      "addons/./sub",
+      "/leading",
+      "trailing/",
+      "back\\slash",
+    ]) {
+      expect(isValidRepoSubfolder(bad), `folder ${JSON.stringify(bad)}`).toBe(false);
+      expect(
+        validateRegistryEntry(
+          {
+            id: "dev.janedoe.sample",
+            version: "1.0.0",
+            repository: "https://github.com/janedoe/sample",
+            folder: bad,
+            commit: "0123456789abcdef0123456789abcdef01234567",
+            license: "MIT",
+          },
+          "dev.janedoe.sample.json",
+          ctx.checkedLicenses,
+        ).errors.length,
+      ).toBeGreaterThan(0);
+    }
+  });
+
+  test("isPathInsideOrEqual resolves parent symlinks and case-insensitive paths", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "books-addons-contain-"));
+    try {
+      const realAddon = join(tmp, "real-addon");
+      mkdirSync(realAddon);
+      const linkParent = join(tmp, "linked-addon");
+      symlinkSync(realAddon, linkParent, "junction");
+
+      // Non-existent nested output folder inside symlinked add-on directory -> caught!
+      expect(isPathInsideOrEqual(join(linkParent, "dist", "out"), realAddon)).toBe(true);
+      expect(isPathInsideOrEqual(linkParent, realAddon)).toBe(true);
+
+      // Sibling directory -> allowed!
+      expect(isPathInsideOrEqual(join(tmp, "real-addon-out"), realAddon)).toBe(false);
+
+      if (process.platform === "win32" || process.platform === "darwin") {
+        expect(isPathInsideOrEqual(join(realAddon.toUpperCase(), "sub"), realAddon.toLowerCase())).toBe(true);
+      }
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

@@ -5,9 +5,9 @@
  *   bun run check-local <folder> [--out <dir>]
  */
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
-import { join, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { plainEnglishKinds, plainEnglishPermissions } from "./lib/pack.ts";
-import { loadValidationContext, validateStandaloneAddonDir } from "./lib/validate.ts";
+import { isPathInsideOrEqual, loadValidationContext, validateStandaloneAddonDir } from "./lib/validate.ts";
 
 const USAGE = "Usage: bun run check-local <addon-folder> [--out <dir>]";
 const args = process.argv.slice(2);
@@ -79,7 +79,7 @@ if (!luauCompile) {
 if (outDir) {
   const destDir = resolve(callerCwd, outDir);
   const targetReal = realpathSync(targetDir);
-  if (destDir === targetReal || destDir.startsWith(`${targetReal}${sep}`)) {
+  if (isPathInsideOrEqual(destDir, targetReal)) {
     console.error(
       `FAIL: refusing to write ${packed.file} inside the add-on folder (${targetReal}), because .kbooksaddon files are not allowed inside an add-on folder.`,
     );

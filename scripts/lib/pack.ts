@@ -491,8 +491,8 @@ export function buildListing(manifest: Manifest, fileNames: readonly string[]): 
     };
   }
   const syncEntry = manifest.provides.find((p) => p.type === "reading_sync");
-  if (syncEntry?.match_by) {
-    listing.match_by = syncEntry.match_by;
+  if (syncEntry) {
+    listing.match_by = syncEntry.match_by ?? "identifiers";
   }
 
   return listing;
@@ -575,7 +575,7 @@ export function packAddonDir(dir: string): PackedAddon {
     may,
     tells,
     listing,
-    matchBy: syncEntry?.match_by,
+    matchBy: syncEntry ? (syncEntry.match_by ?? "identifiers") : undefined,
     manifest,
     files,
   };

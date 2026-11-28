@@ -141,21 +141,38 @@ export function serialOfUtc(date: Date = new Date()): number {
   return Number(`${y}${m}${d}${h}${min}`);
 }
 
+const NUMERIC_IDENT_RE = /^(?:0|[1-9]\d*)$/;
+
 function compareSemver(a: string, b: string): number {
   const parse = (v: string) => {
-    const [core, pre] = v.split("-", 2);
-    const [maj, min, pat] = core.split(".").map(Number);
-    return { maj, min, pat, pre: pre ?? null };
+    const s = v.split("+", 1)[0]!;
+    const dash = s.indexOf("-");
+    const core = dash < 0 ? s : s.slice(0, dash);
+    const pre = dash < 0 ? null : s.slice(dash + 1).split(".");
+    const [maj = 0, min = 0, pat = 0] = core.split(".").map(Number);
+    return { maj, min, pat, pre };
   };
   const pa = parse(a);
   const pb = parse(b);
   if (pa.maj !== pb.maj) return pa.maj - pb.maj;
   if (pa.min !== pb.min) return pa.min - pb.min;
   if (pa.pat !== pb.pat) return pa.pat - pb.pat;
-  if (pa.pre === pb.pre) return 0;
+  if (pa.pre === null && pb.pre === null) return 0;
   if (pa.pre === null) return 1;
   if (pb.pre === null) return -1;
-  return pa.pre < pb.pre ? -1 : 1;
+  const len = Math.min(pa.pre.length, pb.pre.length);
+  for (let i = 0; i < len; i++) {
+    const ia = pa.pre[i]!;
+    const ib = pb.pre[i]!;
+    if (ia === ib) continue;
+    const na = NUMERIC_IDENT_RE.test(ia);
+    const nb = NUMERIC_IDENT_RE.test(ib);
+    if (na && nb) return Number(ia) - Number(ib);
+    if (na) return -1;
+    if (nb) return 1;
+    return ia < ib ? -1 : 1;
+  }
+  return pa.pre.length - pb.pre.length;
 }
 
 /**
@@ -340,7 +357,7 @@ function normalizeCatalogForDiff(addons: readonly CatalogAddon[]): string {
 
 function catalogEntryFromLiveChecked(
   addon: IndexAddonEntry,
-  registryEntry: RegistryEntry,
+  registryEntry: Pick<RegistryEntry, "repository">,
   prevCatalogEntry: CatalogAddon | undefined,
   updated: string,
 ): CatalogAddon {
@@ -519,7 +536,6 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
       if (nextAddonsById.has(packed.id)) {
         throw new Error(`Duplicate add-on id "${packed.id}" in external/${folderName}`);
       }
-      registerNames(packed.id, packed.manifest.name, `external/${folderName}`);
 
       const existingAddon = liveAddonsById.get(packed.id);
       const existingVersion = existingAddon?.versions.find((v) => v.version === packed.version);
@@ -547,33 +563,50 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
       }
       versions.sort((a, b) => compareSemver(a.version, b.version));
 
-      const newest = versions[versions.length - 1];
+      const newest = versions[versions.length - 1]!;
       const listing =
         newest.version === packed.version || !existingAddon?.listing
           ? packed.listing
           : existingAddon.listing;
+      registerNames(packed.id, listing.name, `external/${folderName}`);
 
-      nextAddonsById.set(packed.id, {
+      const nextEntry: IndexAddonEntry = {
         id: packed.id,
         listing,
         versions,
-      });
+      };
+      nextAddonsById.set(packed.id, nextEntry);
 
       const prevCat = liveCatalogById.get(packed.id);
-      const unchangedVersion = prevCat?.version === packed.version;
-      const entryUpdated = unchangedVersion ? prevCat.updated : nowStr;
-      const sourceUrl =
-        packed.manifest.source ??
-        (unchangedVersion && prevCat?.source
+      const reusablePrevSource =
+        prevCat?.version === newest.version &&
+        prevCat.source &&
+        prevCat.source.endsWith(`/external/${folderName}`)
           ? prevCat.source
-          : resolveExternalSourceUrl(opts.repoRoot, folderName));
-      catalogAddons.push(
-        catalogEntryFromPacked(packed, {
-          group: "checked",
-          source: sourceUrl,
-          updated: entryUpdated,
-        }),
-      );
+          : undefined;
+      if (newest.version !== packed.version && existingAddon?.listing) {
+        catalogAddons.push(
+          catalogEntryFromLiveChecked(
+            nextEntry,
+            { repository: reusablePrevSource ?? resolveExternalSourceUrl(opts.repoRoot, folderName) },
+            prevCat,
+            nowStr,
+          ),
+        );
+      } else {
+        const entryUpdated = prevCat?.version === packed.version ? prevCat.updated : nowStr;
+        const sourceUrl =
+          packed.listing.source ??
+          reusablePrevSource ??
+          resolveExternalSourceUrl(opts.repoRoot, folderName);
+        catalogAddons.push(
+          catalogEntryFromPacked(packed, {
+            group: "checked",
+            source: sourceUrl,
+            updated: entryUpdated,
+          }),
+        );
+      }
     }
   }
 
@@ -621,7 +654,6 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
           );
         }
         const packed = validated.packed;
-        registerNames(packed.id, packed.manifest.name, `registry/${fileName}`);
         if (existingVersion && existingVersion.sha256 !== packed.sha256) {
           throw new Error(
             `Immutability violation: ${packed.id}@${packed.version} is already published with different SHA-256.`,
@@ -638,26 +670,34 @@ export async function runPublish(opts: PublishOptions): Promise<PublishResult> {
         }
         versions.sort((a, b) => compareSemver(a.version, b.version));
 
-        const newest = versions[versions.length - 1];
+        const newest = versions[versions.length - 1]!;
         const listing =
           newest.version === packed.version || !existingAddon?.listing
             ? packed.listing
             : existingAddon.listing;
+        registerNames(packed.id, listing.name, `registry/${fileName}`);
 
-        nextAddonsById.set(packed.id, {
+        const nextEntry: IndexAddonEntry = {
           id: packed.id,
           listing,
           versions,
-        });
+        };
+        nextAddonsById.set(packed.id, nextEntry);
 
-        const sourceUrl = packed.manifest.source ?? entry.repository ?? packed.manifest.homepage ?? "";
-        catalogAddons.push(
-          catalogEntryFromPacked(packed, {
-            group: "checked",
-            source: sourceUrl,
-            updated: nowStr,
-          }),
-        );
+        const prevCat = liveCatalogById.get(packed.id);
+        if (newest.version !== packed.version && existingAddon?.listing) {
+          catalogAddons.push(catalogEntryFromLiveChecked(nextEntry, entry, prevCat, nowStr));
+        } else {
+          const entryUpdated = prevCat?.version === newest.version ? prevCat.updated : nowStr;
+          const sourceUrl = packed.listing.source ?? entry.repository ?? packed.listing.homepage ?? "";
+          catalogAddons.push(
+            catalogEntryFromPacked(packed, {
+              group: "checked",
+              source: sourceUrl,
+              updated: entryUpdated,
+            }),
+          );
+        }
       }
     }
   }

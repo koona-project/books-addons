@@ -114,6 +114,32 @@ describe("pack", () => {
     expect(listing.languages).toEqual(["de", "en"]);
     expect(listing.provides).toEqual(["reading_sync"]);
     expect(listing.match_by).toBe("identifiers");
+
+    // Omitted optional reading_sync.match_by must still populate listing.match_by and packAddonDir().matchBy
+    // as "identifiers" so Koona Books' Facts::of(manifest) never rejects the package with Refused::Mismatch.
+    const omittedMatchByManifest: Manifest = {
+      ...manifest,
+      provides: [
+        {
+          type: "reading_sync",
+          id: "svc",
+          entry: "sync.lua",
+          directions: ["from"],
+          carries: ["status"],
+        },
+      ],
+    };
+    expect(buildListing(omittedMatchByManifest, ["addon.json", "sync.lua"]).match_by).toBe("identifiers");
+    const tmpSyncDir = mkdtempSync(join(tmpdir(), "books-addons-sync-default-"));
+    try {
+      writeFileSync(join(tmpSyncDir, "addon.json"), JSON.stringify(omittedMatchByManifest));
+      writeFileSync(join(tmpSyncDir, "sync.lua"), "return {}\n");
+      const packedSync = packAddonDir(tmpSyncDir);
+      expect(packedSync.matchBy).toBe("identifiers");
+      expect(packedSync.listing.match_by).toBe("identifiers");
+    } finally {
+      rmSync(tmpSyncDir, { recursive: true, force: true });
+    }
   });
 
   test("packs all real examples and generates valid catalog entries", () => {

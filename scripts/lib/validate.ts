@@ -49,12 +49,63 @@ const ID_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9
 const SEMVER_RE = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const COMMIT_RE = /^[0-9a-f]{40}$/;
 const GITHUB_REPO_RE = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/;
+const FOLDER_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 
 function isValidGitHubRepoUrl(url: string): boolean {
   const m = GITHUB_REPO_RE.exec(url);
   if (!m || url.endsWith(".git")) return false;
   const [, owner, repo] = m;
   return owner !== "." && owner !== ".." && repo !== "." && repo !== "..";
+}
+
+/**
+ * Validates a repository-relative `folder` path using a strict character allowlist per segment,
+ * preventing newline injection, glob/sparse-checkout wildcards (`*`, `?`, `[...]`), Git pathspec
+ * magic (`:(...)`), backslashes, traversal (`..`), and leading `-` option flags.
+ */
+export function isValidRepoSubfolder(folder: string): boolean {
+  if (folder === "") return true;
+  if (folder.length > 200 || folder.startsWith("/") || folder.endsWith("/")) return false;
+  const segments = folder.split("/");
+  if (segments.length > 8) return false;
+  return segments.every(
+    (seg) =>
+      seg.length > 0 &&
+      seg !== "." &&
+      seg !== ".." &&
+      !seg.startsWith("-") &&
+      FOLDER_SEGMENT_RE.test(seg),
+  );
+}
+
+/**
+ * Resolves symlinks on the deepest existing ancestor of `targetPath` and appends any
+ * not-yet-created trailing segments, so containment checks cannot be bypassed via `/tmp` ->
+ * `/private/tmp`, parent directory symlinks, or Windows/macOS case differences.
+ */
+export function resolveCanonicalPath(targetPath: string): string {
+  const abs = resolve(targetPath);
+  const trailing: string[] = [];
+  let cur = abs;
+  while (!existsSync(cur)) {
+    const parent = dirname(cur);
+    if (parent === cur) break;
+    trailing.unshift(basename(cur));
+    cur = parent;
+  }
+  const baseReal = existsSync(cur) ? realpathSync(cur) : cur;
+  return trailing.length > 0 ? join(baseReal, ...trailing) : baseReal;
+}
+
+export function isPathInsideOrEqual(candidatePath: string, containerPath: string): boolean {
+  const cand = resolveCanonicalPath(candidatePath);
+  const cont = resolveCanonicalPath(containerPath);
+  const norm = (s: string) =>
+    process.platform === "win32" || process.platform === "darwin" ? s.toLowerCase() : s;
+  const a = norm(cand);
+  const b = norm(cont);
+  const prefix = b.endsWith(sep) ? b : `${b}${sep}`;
+  return a === b || a.startsWith(prefix);
 }
 
 /**
@@ -161,13 +212,7 @@ export function validateRegistryEntry(
       `${fileName}: "repository" must be a public https://github.com/<owner>/<repo> URL (without .git)`,
     );
   }
-  if (
-    entry.folder !== "" &&
-    (entry.folder.startsWith("/") ||
-      entry.folder.endsWith("/") ||
-      entry.folder.includes("\\") ||
-      entry.folder.split("/").some((p) => p === "" || p === "." || p === ".."))
-  ) {
+  if (!isValidRepoSubfolder(entry.folder)) {
     errors.push(`${fileName}: invalid "folder" path "${entry.folder}"`);
   }
   if (!COMMIT_RE.test(entry.commit)) {
@@ -303,55 +348,58 @@ export function cloneAtCommit(repository: string, commit: string, folder: string
   if (!COMMIT_RE.test(commit)) {
     throw new Error(`Refusing to clone non-40-hex commit SHA: "${commit}"`);
   }
-  if (
-    folder !== "" &&
-    (folder.startsWith("/") ||
-      folder.endsWith("/") ||
-      folder.includes("\\") ||
-      folder.split("/").some((p) => p === "" || p === "." || p === ".."))
-  ) {
+  if (!isValidRepoSubfolder(folder)) {
     throw new Error(`Refusing invalid folder path: "${folder}"`);
   }
 
+  const maxBlobBytes = 2 * 1024 * 1024;
+  const blobFilterSpec = `blob:limit=${maxBlobBytes + 1}`;
   const dir = mkdtempSync(join(tmpdir(), "books-addons-clone-"));
   const nullConfig = process.platform === "win32" ? "NUL" : "/dev/null";
   try {
-    const run = (args: string[]) => {
-      const res = Bun.spawnSync(
-        [
-          "git",
-          "-c",
-          "protocol.allow=never",
-          "-c",
-          "protocol.https.allow=always",
-          "-c",
-          "core.symlinks=false",
-          "-c",
-          "core.autocrlf=false",
-          "-c",
-          "filter.lfs.smudge=",
-          "-c",
-          "filter.lfs.process=",
-          "-c",
-          "filter.lfs.required=false",
-          ...args,
-        ],
-        {
-          cwd: dir,
-          stdout: "pipe",
-          stderr: "pipe",
-          timeout: 60_000,
-          env: {
-            ...process.env,
-            GIT_TERMINAL_PROMPT: "0",
-            GIT_LFS_SKIP_SMUDGE: "1",
-            GIT_CONFIG_NOSYSTEM: "1",
-            GIT_CONFIG_GLOBAL: nullConfig,
-          },
+    const run = (
+      args: string[],
+      opts: { noLazyFetch?: boolean; literalPathspecs?: boolean; stdin?: Uint8Array } = {},
+    ) => {
+      const gitGlobalFlags = [
+        ...(opts.noLazyFetch ? ["--no-lazy-fetch"] : []),
+        ...(opts.literalPathspecs ? ["--literal-pathspecs"] : []),
+        "-c",
+        "protocol.allow=never",
+        "-c",
+        "protocol.https.allow=always",
+        "-c",
+        "core.symlinks=false",
+        "-c",
+        "core.autocrlf=false",
+        "-c",
+        "core.quotepath=false",
+        "-c",
+        "filter.lfs.smudge=",
+        "-c",
+        "filter.lfs.process=",
+        "-c",
+        "filter.lfs.required=false",
+      ];
+      const res = Bun.spawnSync(["git", ...gitGlobalFlags, ...args], {
+        cwd: dir,
+        stdin: opts.stdin,
+        stdout: "pipe",
+        stderr: "pipe",
+        timeout: 60_000,
+        env: {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: "0",
+          GIT_LFS_SKIP_SMUDGE: "1",
+          GIT_CONFIG_NOSYSTEM: "1",
+          GIT_CONFIG_GLOBAL: nullConfig,
+          ...(opts.noLazyFetch ? { GIT_NO_LAZY_FETCH: "1" } : {}),
+          ...(opts.literalPathspecs ? { GIT_LITERAL_PATHSPECS: "1" } : {}),
         },
-      );
+      });
+      const subcmd = args[0] ?? "command";
       if (res.signalCode) {
-        throw new Error(`git ${args[0]} timed out or was killed (${res.signalCode})`);
+        throw new Error(`git ${subcmd} timed out or was killed (${res.signalCode})`);
       }
       return res;
     };
@@ -362,44 +410,91 @@ export function cloneAtCommit(repository: string, commit: string, folder: string
     res = run(["remote", "add", "--", "origin", repository]);
     if (res.exitCode !== 0) throw new Error(`git remote add failed: ${res.stderr.toString().trim()}`);
 
-    // Try shallow partial fetch of exact commit first; fall back if server rejects partial/shallow commit fetch.
-    res = run(["fetch", "--depth", "1", "--filter=blob:limit=2m", "--no-recurse-submodules", "origin", commit]);
+    // Try shallow partial fetch of exact commit first (omits blobs > 2 MB at transport layer).
+    let usedBlobFilter = true;
+    res = run(["fetch", "--depth", "1", `--filter=${blobFilterSpec}`, "--no-recurse-submodules", "origin", commit]);
     if (res.exitCode !== 0) {
-      res = run(["fetch", "--depth", "1", "--no-recurse-submodules", "origin", commit]);
-    }
-    if (res.exitCode !== 0) {
-      res = run(["fetch", "--filter=blob:limit=2m", "--no-recurse-submodules", "origin"]);
-      if (res.exitCode !== 0) {
-        throw new Error(`git fetch ${repository} failed: ${res.stderr.toString().trim()}`);
+      const firstErr = res.stderr.toString().trim();
+      // Only fall back to full-branch partial fetch if server explicitly disallows fetching unadvertised SHA.
+      if (/unadvertised object/i.test(firstErr)) {
+        res = run(["fetch", `--filter=${blobFilterSpec}`, "--no-recurse-submodules", "origin"]);
+        if (res.exitCode !== 0) {
+          throw new Error(`git fetch ${repository} failed: ${res.stderr.toString().trim()}`);
+        }
+      } else if (/filter|invalid filter-spec/i.test(firstErr)) {
+        usedBlobFilter = false;
+        res = run(["fetch", "--depth", "1", "--no-recurse-submodules", "origin", commit]);
+        if (res.exitCode !== 0) {
+          throw new Error(`git fetch ${repository} @ ${commit} failed: ${res.stderr.toString().trim()}`);
+        }
+      } else {
+        throw new Error(`git fetch ${repository} @ ${commit} failed: ${firstErr}`);
       }
     }
 
-    // Inspect the target tree BEFORE checkout: reject symlinks (120000), submodules (160000),
-    // and blobs over 2 MB so checkout cannot materialize symlinks as plain files or fetch giant blobs.
-    const lsArgs = ["ls-tree", "-r", "-l", commit];
+    // Verify commit object exists locally without lazy-fetching
+    res = run(["cat-file", "-e", `${commit}^{commit}`], { noLazyFetch: true });
+    if (res.exitCode !== 0) {
+      throw new Error(`Commit ${commit} was not found in ${repository}`);
+    }
+
+    // Inspect the target tree BEFORE checkout with `--no-lazy-fetch` and `-z` (no `-l` here so Git
+    // never triggers promisor downloads of omitted >2 MB blobs). Reject symlinks (120000),
+    // submodules (160000), empty/missing subfolders, and blobs over 2 MB.
+    const lsArgs = ["ls-tree", "-r", "-z", commit];
     if (folder) lsArgs.push("--", folder);
-    res = run(lsArgs);
+    res = run(lsArgs, { noLazyFetch: true, literalPathspecs: true });
     if (res.exitCode !== 0) {
       throw new Error(`git ls-tree ${commit} failed: ${res.stderr.toString().trim()}`);
     }
-    const maxBlobBytes = 2 * 1024 * 1024;
-    for (const line of res.stdout.toString().split(/\r?\n/)) {
-      if (!line) continue;
-      const tab = line.indexOf("\t");
+    const records = res.stdout.toString("utf8").split("\0").filter(Boolean);
+    if (records.length === 0) {
+      throw new Error(`Add-on folder "${folder || "."}" does not exist or is empty at commit ${commit}`);
+    }
+
+    const blobs: Array<{ oid: string; relPath: string }> = [];
+    for (const rec of records) {
+      const tab = rec.indexOf("\t");
       if (tab < 0) continue;
-      const meta = line.slice(0, tab).trim().split(/\s+/);
-      const relPath = line.slice(tab + 1);
+      const meta = rec.slice(0, tab).trim().split(/\s+/);
+      const relPath = rec.slice(tab + 1);
       const mode = meta[0];
-      const sizeStr = meta[3];
+      const type = meta[1];
+      const oid = meta[2];
       if (mode === "120000") {
         throw new Error(`Symlinks are not allowed in an add-on repository: "${relPath}"`);
       }
       if (mode === "160000") {
         throw new Error(`Git submodules are not allowed in an add-on repository: "${relPath}"`);
       }
-      const blobSize = Number(sizeStr);
-      if (Number.isFinite(blobSize) && blobSize > maxBlobBytes) {
-        throw new Error(`File "${relPath}" exceeds 2 MB limit (${blobSize} bytes)`);
+      if (type === "blob" && oid) {
+        blobs.push({ oid, relPath });
+      }
+    }
+
+    if (blobs.length > 0) {
+      const batchInput = new TextEncoder().encode(`${blobs.map((b) => b.oid).join("\n")}\n`);
+      res = run(["cat-file", "--batch-check"], { noLazyFetch: true, stdin: batchInput });
+      if (res.exitCode !== 0) {
+        throw new Error(`git cat-file --batch-check failed: ${res.stderr.toString().trim()}`);
+      }
+      const lines = res.stdout.toString("utf8").trim().split(/\r?\n/);
+      if (lines.length !== blobs.length) {
+        throw new Error(`Unexpected git cat-file output count (${lines.length} != ${blobs.length})`);
+      }
+      for (let i = 0; i < blobs.length; i++) {
+        const { oid, relPath } = blobs[i]!;
+        const parts = lines[i]!.trim().split(/\s+/);
+        if (parts[1] === "missing") {
+          if (usedBlobFilter) {
+            throw new Error(`File "${relPath}" exceeds 2 MB limit (omitted by partial clone filter)`);
+          }
+          throw new Error(`Missing git blob ${oid} for "${relPath}"`);
+        }
+        const blobSize = Number(parts[2]);
+        if (!Number.isFinite(blobSize) || blobSize > maxBlobBytes) {
+          throw new Error(`File "${relPath}" exceeds 2 MB limit (${blobSize} bytes)`);
+        }
       }
     }
 
@@ -411,7 +506,7 @@ export function cloneAtCommit(repository: string, commit: string, folder: string
       if (res.exitCode !== 0) throw new Error(`git sparse-checkout set failed: ${res.stderr.toString().trim()}`);
     }
 
-    res = run(["checkout", "--detach", "--no-recurse-submodules", commit]);
+    res = run(["checkout", "--detach", "--no-recurse-submodules", commit], { noLazyFetch: true });
     if (res.exitCode !== 0) {
       throw new Error(`git checkout ${commit} failed: ${res.stderr.toString().trim()}`);
     }

@@ -1,22 +1,26 @@
 {
   "schema": 1,
   "id": "app.koona.opds",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 1,
   "min_app": "0.1.0",
-  "name": { "en": "OPDS catalogs", "es": "Catálogos OPDS", "de": "OPDS-Kataloge" },
+  "name": {
+    "en": "OPDS catalogs",
+    "de": "OPDS-Kataloge",
+    "es": "Catálogos OPDS"
+  },
   "summary": {
-    "en": "Add books from a catalog you name",
-    "es": "Añade libros desde un catálogo que tú indiques",
-    "de": "Bücher aus einem Katalog hinzufügen, den du angibst"
+    "en": "Add books and comics from an OPDS 1 or OPDS 2 catalog",
+    "de": "Bücher und Comics aus einem OPDS-1- oder OPDS-2-Katalog hinzufügen",
+    "es": "Añade libros y cómics desde un catálogo OPDS 1 u OPDS 2"
   },
   "glyph": "catalogue",
   "category": "import",
   "author": { "name": "Koona", "url": "https://koona.app" },
   "license": "MIT",
   "works_with": {
-    "devices": ["Calibre", "Calibre-Web", "Kavita", "Komga", "COPS", "Project Gutenberg"],
-    "needs": "A catalog that speaks OPDS 1"
+    "devices": ["Calibre", "Calibre-Web", "Kavita", "Komga", "COPS", "Standard Ebooks", "Project Gutenberg"],
+    "needs": "A catalog that speaks OPDS 1 or OPDS 2"
   },
   "permissions": {
     "network": { "named_server": true },

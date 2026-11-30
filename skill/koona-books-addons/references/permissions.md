@@ -38,10 +38,10 @@ row is refused for that add-on.
 | An import source | `network.hosts`, `network.named_server`, `network.pace`, `secrets`, `settings` |
 | A reading sync | `network.hosts`, `network.named_server`, `network.pace`, `secrets`, `sign_in`, `reading_state`, `settings` |
 | Book information | `network.hosts`, `network.pace`, `book_query` |
-| A book action that gives text | `book_details` |
-| A book action that gives a link | `book_details`, `links` |
-| A list exporter | `reading_state`, `book_details` |
-| A list importer | `reading_state`, `input_file` |
+| A book action that gives text | `book_details`, `settings` |
+| A book action that gives a link | `book_details`, `links`, `settings` |
+| A list exporter | `reading_state`, `book_details`, `settings` |
+| A list importer | `reading_state`, `library_organize`, `input_file`, `settings` |
 <!-- /generated -->
 
 What each kind needs before it is accepted at all:
@@ -73,6 +73,7 @@ quietly; a version with a code that is not in it waits for a new yes.
 | `network.named_server` | `network.named_server` |
 | `secrets` | `secrets` |
 | `reading_state` | `reading_state` |
+| `library_organize` | `library_organize` (API level 2) |
 | each of `input_file` | `input_file:<extension>` |
 | `book_query` | `book_query` |
 | `book_details` | `book_details` |
@@ -140,6 +141,7 @@ every privacy line, none folded away. These are the lines:
 | `reading_state` | A reading sync that matches books by their file | See how far you are in the books you sync, each known by a fingerprint of its file |
 | `reading_state` | Tools that read a file | Changes the reading status of your books from that file, after you confirm |
 | `reading_state` | Tools that read no file | Sees the reading status and dates of the books you choose |
+| `library_organize` |  | Adds books to collections, tags, favorites, ratings and identifiers from that file, after you confirm |
 | `input_file:csv` | Tools: one line for all its kinds of file | Reads one file you pick `csv` `tsv` |
 | `input_file:csv` | Any other add-on | Read one file you pick |
 | `book_query` | Book information | Sees the title, authors and ISBN of the books you look up |

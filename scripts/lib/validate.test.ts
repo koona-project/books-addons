@@ -198,4 +198,54 @@ describe("validate", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  test("validates a registry entry pointing at a non-root subfolder", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "books-addons-subfolder-test-"));
+    try {
+      const cloned = join(tmp, "cloned");
+      const addonDir = join(cloned, "addons", "notes");
+      mkdirSync(join(addonDir, "locales"), { recursive: true });
+
+      const manifest = {
+        schema: 1,
+        id: "dev.janedoe.notes",
+        version: "1.0.0",
+        api: 1,
+        min_app: "1.0.0",
+        name: { en: "Shelf Notes" },
+        summary: { en: "Copy book citations as plain Markdown notes" },
+        category: "tools",
+        author: { name: "Jane Doe", url: "https://janedoe.dev" },
+        license: "MIT",
+        permissions: { book_details: true },
+        privacy: { sends: [], collects: [] },
+        provides: [{ type: "book_action", id: "copy_note", entry: "notes.lua", gives: "text" }],
+      };
+
+      writeFileSync(join(addonDir, "addon.json"), JSON.stringify(manifest, null, 2));
+      writeFileSync(join(addonDir, "notes.lua"), "return {}\n");
+      writeFileSync(join(addonDir, "locales", "en.json"), JSON.stringify({ "action.copy_note.label": "Copy note" }));
+      writeFileSync(join(addonDir, "LICENSE.md"), VALID_MIT);
+
+      const regFile = join(tmp, "dev.janedoe.notes.json");
+      writeFileSync(
+        regFile,
+        JSON.stringify({
+          id: "dev.janedoe.notes",
+          version: "1.0.0",
+          repository: "https://github.com/janedoe/notes",
+          folder: "addons/notes",
+          commit: "0123456789abcdef0123456789abcdef01234567",
+          license: "MIT",
+        }),
+      );
+
+      const res = validateRegistryFile(regFile, ctx, { clone: () => cloned });
+      expect(res.errors).toEqual([]);
+      expect(res.ok).toBe(true);
+      expect(res.packed?.id).toBe("dev.janedoe.notes");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

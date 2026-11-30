@@ -1,0 +1,1629 @@
+{
+  "about": "Reference permission codes and digests computed by the app's add-ons crate over every manifest of schema.rs::taken() plus contract edge cases. Downstream packers test their implementation against every vector here.",
+  "vectors": [
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "tools",
+        "glyph": "link",
+        "id": "app.koona.book-links",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "de": "Buchlinks",
+          "en": "Book links",
+          "es": "Enlaces de libros"
+        },
+        "permissions": {
+          "book_details": true,
+          "links": {
+            "hosts": [
+              "hardcover.app",
+              "openlibrary.org"
+            ]
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_in_links"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "links.lua",
+            "gives": "link",
+            "host": "hardcover.app",
+            "id": "hardcover",
+            "type": "book_action"
+          },
+          {
+            "entry": "links.lua",
+            "gives": "link",
+            "host": "openlibrary.org",
+            "id": "openlibrary",
+            "type": "book_action"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "de": "Ein Buch bei Hardcover oder Open Library im Browser suchen",
+          "en": "Find a book on Hardcover or Open Library in your browser",
+          "es": "Busca un libro en Hardcover u Open Library en tu navegador"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "book_details",
+        "links:hardcover.app",
+        "links:openlibrary.org",
+        "provides.book_action:hardcover",
+        "provides.book_action:hardcover.gives:link",
+        "provides.book_action:openlibrary",
+        "provides.book_action:openlibrary.gives:link"
+      ],
+      "name": "crates/addons/included/book-links",
+      "permissions": "71d897b09dde68ded80cfcb85ce2b6bb3605eae0f230d5111009ab09b405650b",
+      "tells": [
+        "sends.book_details_in_links"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "tools",
+        "glyph": "columns",
+        "id": "app.koona.book-list-csv",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "de": "Bücherliste als CSV",
+          "en": "Book list as CSV",
+          "es": "Lista de libros en CSV"
+        },
+        "permissions": {
+          "book_details": true,
+          "input_file": [
+            "csv"
+          ],
+          "reading_state": true
+        },
+        "privacy": {
+          "collects": [],
+          "sends": []
+        },
+        "provides": [
+          {
+            "entry": "list.lua",
+            "extension": "csv",
+            "file_name": "books",
+            "id": "csv",
+            "type": "list_export"
+          },
+          {
+            "carries": [
+              "status",
+              "finished_at"
+            ],
+            "entry": "list.lua",
+            "extensions": [
+              "csv"
+            ],
+            "id": "csv",
+            "type": "list_import"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "de": "Eine Liste deiner Bücher als Tabelle speichern und Bücher anhand einer Tabelle als gelesen markieren",
+          "en": "Save a list of your books as a spreadsheet, and mark books as read from one",
+          "es": "Guarda una lista de tus libros como hoja de cálculo y marca libros como leídos a partir de una"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "book_details",
+        "input_file:csv",
+        "provides.list_export:csv",
+        "provides.list_import:csv",
+        "provides.list_import:csv.carries:finished_at",
+        "provides.list_import:csv.carries:status",
+        "reading_state"
+      ],
+      "name": "crates/addons/included/book-list-csv",
+      "permissions": "c923a24dae95894f9d355afb8fdd3d6a61780864ab69a31b4c610117b73483e6",
+      "tells": []
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "tools",
+        "glyph": "copy",
+        "id": "app.koona.citations",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "de": "Zitate",
+          "en": "Citations",
+          "es": "Citas"
+        },
+        "permissions": {
+          "book_details": true
+        },
+        "privacy": {
+          "collects": [],
+          "sends": []
+        },
+        "provides": [
+          {
+            "entry": "cite.lua",
+            "gives": "text",
+            "id": "cite",
+            "max_books": 100,
+            "type": "book_action"
+          },
+          {
+            "entry": "cite.lua",
+            "extension": "bib",
+            "file_name": "books",
+            "id": "bibtex",
+            "type": "list_export"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "de": "Eine Quellenangabe deiner Bücher kopieren oder sie als BibTeX speichern",
+          "en": "Copy a citation of your books, or save them as BibTeX",
+          "es": "Copia una cita de tus libros o guárdalos como BibTeX"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "book_details",
+        "provides.book_action:cite",
+        "provides.book_action:cite.gives:text",
+        "provides.list_export:bibtex"
+      ],
+      "name": "crates/addons/included/citations",
+      "permissions": "cf4a2c18de51ddca4cf384361da1c08a8be8a9622bcee5bd331b4f3e74aa039f",
+      "tells": []
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "send",
+        "glyph": "wifi",
+        "id": "app.koona.crosspoint-wifi",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "de": "CrossPoint über WLAN",
+          "en": "CrossPoint over Wi-Fi",
+          "es": "CrossPoint por Wi-Fi"
+        },
+        "permissions": {
+          "network": {
+            "local_device": {
+              "ports": [
+                80
+              ]
+            }
+          },
+          "secrets": false
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_files_to_your_device"
+          ]
+        },
+        "provides": [
+          {
+            "can_list": true,
+            "converts": [
+              "epub"
+            ],
+            "entry": "send.lua",
+            "formats": [
+              "epub",
+              "txt"
+            ],
+            "id": "x4",
+            "max_file_mb": 200,
+            "type": "send_target"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "key": "address",
+            "type": "host"
+          },
+          {
+            "default": "/Books",
+            "key": "folder",
+            "role": "folder",
+            "type": "text"
+          }
+        ],
+        "summary": {
+          "de": "Bücher ohne Kabel an einen Xteink-Reader senden",
+          "en": "Send books to an Xteink reader without a cable",
+          "es": "Envía libros a un lector Xteink sin cable"
+        },
+        "version": "1.0.0",
+        "works_with": {
+          "devices": [
+            "Xteink X4",
+            "Xteink X3"
+          ],
+          "needs": "CrossPoint 1.3 or newer"
+        }
+      },
+      "may": [
+        "network.local_device:80",
+        "provides.send_target:x4"
+      ],
+      "name": "crates/addons/included/crosspoint-wifi",
+      "permissions": "a7cc3724cb1edb8881d4d5efdb2d361ebda06b907504b237f868ccce6f14c953",
+      "tells": [
+        "sends.book_files_to_your_device"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "sync",
+        "glyph": "list",
+        "homepage": "https://hardcover.app",
+        "id": "app.koona.hardcover",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "de": "Hardcover",
+          "en": "Hardcover",
+          "es": "Hardcover"
+        },
+        "permissions": {
+          "network": {
+            "hosts": [
+              "api.hardcover.app"
+            ],
+            "pace": {
+              "burst": 5,
+              "per_minute": 50
+            }
+          },
+          "reading_state": true,
+          "sign_in": {
+            "authorize": "https://hardcover.app/oauth2/authorize",
+            "client_id": "bfcaa6a2-37bf-4a04-b902-e21f27620646",
+            "issuer": "https://api.hardcover.app",
+            "kind": "oauth2_pkce",
+            "revoke": "https://api.hardcover.app/oauth2/revoke",
+            "scopes": [
+              "read:catalog",
+              "read:library",
+              "write:library",
+              "read:me:content"
+            ],
+            "token": "https://api.hardcover.app/oauth2/token"
+          }
+        },
+        "privacy": {
+          "collects": [
+            "account"
+          ],
+          "sends": [
+            "reading_state_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "carries": [
+              "status",
+              "progress",
+              "finished_at"
+            ],
+            "directions": [
+              "from",
+              "to"
+            ],
+            "entry": "sync.lua",
+            "id": "hardcover",
+            "match_by": "identifiers",
+            "type": "reading_sync"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "de": "Dein Lesestand, im Gleichschritt mit deinem Hardcover-Regal",
+          "en": "Your reading, in step with your Hardcover shelf",
+          "es": "Tu lectura, al día con tu estantería de Hardcover"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "network.host:api.hardcover.app",
+        "provides.reading_sync:hardcover",
+        "provides.reading_sync:hardcover.carries:finished_at",
+        "provides.reading_sync:hardcover.carries:progress",
+        "provides.reading_sync:hardcover.carries:status",
+        "provides.reading_sync:hardcover.direction:from",
+        "provides.reading_sync:hardcover.direction:to",
+        "provides.reading_sync:hardcover.match_by:identifiers",
+        "reading_state",
+        "sign_in.authorize:https://hardcover.app/oauth2/authorize",
+        "sign_in.client:bfcaa6a2-37bf-4a04-b902-e21f27620646",
+        "sign_in.issuer:api.hardcover.app",
+        "sign_in.revoke:https://api.hardcover.app/oauth2/revoke",
+        "sign_in.scope:read:catalog",
+        "sign_in.scope:read:library",
+        "sign_in.scope:read:me:content",
+        "sign_in.scope:write:library",
+        "sign_in.token:https://api.hardcover.app/oauth2/token",
+        "sign_in:hardcover.app"
+      ],
+      "name": "crates/addons/included/hardcover",
+      "permissions": "99d58ad70cd3f8b3c8354ea7bff841ddd41191ec5251bb5f146b7ce9b404cd12",
+      "tells": [
+        "collects.account",
+        "sends.reading_state_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "sync",
+        "glyph": "refresh",
+        "id": "app.koona.koreader-sync",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "de": "KOReader-Synchronisierung",
+          "en": "KOReader sync",
+          "es": "Sincronización con KOReader"
+        },
+        "permissions": {
+          "network": {
+            "named_server": true
+          },
+          "reading_state": true,
+          "secrets": true
+        },
+        "privacy": {
+          "collects": [
+            "account"
+          ],
+          "sends": [
+            "reading_state_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "carries": [
+              "status",
+              "progress"
+            ],
+            "directions": [
+              "from",
+              "to"
+            ],
+            "entry": "sync.lua",
+            "id": "kosync",
+            "match_by": "document",
+            "type": "reading_sync"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "key": "server",
+            "type": "server"
+          },
+          {
+            "key": "user",
+            "role": "user",
+            "type": "text"
+          },
+          {
+            "key": "password",
+            "role": "password",
+            "type": "secret"
+          }
+        ],
+        "summary": {
+          "de": "Deine Lesestelle im Gleichschritt mit KOReader und CrossPoint",
+          "en": "Keep your place in step with KOReader and CrossPoint",
+          "es": "Mantén tu punto de lectura al día con KOReader y CrossPoint"
+        },
+        "version": "1.0.0",
+        "works_with": {
+          "devices": [
+            "KOReader",
+            "Xteink X4",
+            "Xteink X3"
+          ],
+          "needs": "A KOReader progress sync server and an account on it"
+        }
+      },
+      "may": [
+        "network.named_server",
+        "provides.reading_sync:kosync",
+        "provides.reading_sync:kosync.carries:progress",
+        "provides.reading_sync:kosync.carries:status",
+        "provides.reading_sync:kosync.direction:from",
+        "provides.reading_sync:kosync.direction:to",
+        "provides.reading_sync:kosync.match_by:document",
+        "reading_state",
+        "secrets"
+      ],
+      "name": "crates/addons/included/koreader-sync",
+      "permissions": "5401856e97398decf3242a78256788fac4ed40d813f624d96c8d80b435f9acf5",
+      "tells": [
+        "collects.account",
+        "sends.reading_state_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "import",
+        "glyph": "catalogue",
+        "id": "app.koona.opds",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "de": "OPDS-Kataloge",
+          "en": "OPDS catalogs",
+          "es": "Catálogos OPDS"
+        },
+        "permissions": {
+          "network": {
+            "named_server": true
+          },
+          "secrets": true
+        },
+        "privacy": {
+          "collects": [
+            "account"
+          ],
+          "sends": [
+            "searches_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "opds.lua",
+            "id": "opds",
+            "type": "import_source"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "key": "server",
+            "type": "server"
+          },
+          {
+            "key": "user",
+            "role": "user",
+            "type": "text"
+          },
+          {
+            "key": "password",
+            "role": "password",
+            "type": "secret"
+          }
+        ],
+        "summary": {
+          "de": "Bücher und Comics aus einem OPDS-1- oder OPDS-2-Katalog hinzufügen",
+          "en": "Add books and comics from an OPDS 1 or OPDS 2 catalog",
+          "es": "Añade libros y cómics desde un catálogo OPDS 1 u OPDS 2"
+        },
+        "version": "1.1.0",
+        "works_with": {
+          "devices": [
+            "Calibre",
+            "Calibre-Web",
+            "Kavita",
+            "Komga",
+            "COPS",
+            "Standard Ebooks",
+            "Project Gutenberg"
+          ],
+          "needs": "A catalog that speaks OPDS 1 or OPDS 2"
+        }
+      },
+      "may": [
+        "network.named_server",
+        "provides.import_source:opds",
+        "secrets"
+      ],
+      "name": "crates/addons/included/opds",
+      "permissions": "2a60ac03fa2e26d71d65b3878732a6f1fce67927794daa7537593079a03abd90",
+      "tells": [
+        "collects.account",
+        "sends.searches_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "info",
+        "glyph": "search",
+        "homepage": "https://openlibrary.org",
+        "id": "app.koona.openlibrary",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "de": "Open Library",
+          "en": "Open Library",
+          "es": "Open Library"
+        },
+        "permissions": {
+          "book_query": true,
+          "network": {
+            "hosts": [
+              "openlibrary.org",
+              "covers.openlibrary.org",
+              "archive.org",
+              "*.archive.org"
+            ],
+            "pace": {
+              "burst": 1,
+              "per_minute": 60
+            }
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "info.lua",
+            "finds": [
+              "info",
+              "covers"
+            ],
+            "finds_by": [
+              "isbn",
+              "title_author"
+            ],
+            "id": "openlibrary",
+            "languages": [
+              "*"
+            ],
+            "type": "book_info"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "de": "Buchinformationen und Cover von openlibrary.org",
+          "en": "Book information and covers from openlibrary.org",
+          "es": "Información de libros y portadas de openlibrary.org"
+        },
+        "tested": {
+          "date": "2026-11-12",
+          "on": "openlibrary.org, four requests by hand"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "book_query",
+        "network.host:*.archive.org",
+        "network.host:archive.org",
+        "network.host:covers.openlibrary.org",
+        "network.host:openlibrary.org",
+        "provides.book_info:openlibrary",
+        "provides.book_info:openlibrary.finds_by:isbn",
+        "provides.book_info:openlibrary.finds_by:title_author"
+      ],
+      "name": "crates/addons/included/openlibrary",
+      "permissions": "73c0def43eed1f76616806ffa00663b975c31e89201b47777fcacf73a3945081",
+      "tells": [
+        "sends.book_details_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "info",
+        "glyph": "search",
+        "homepage": "https://www.wikidata.org",
+        "id": "app.koona.wikidata",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "de": "Wikidata",
+          "en": "Wikidata",
+          "es": "Wikidata"
+        },
+        "permissions": {
+          "book_query": true,
+          "network": {
+            "hosts": [
+              "www.wikidata.org",
+              "commons.wikimedia.org",
+              "upload.wikimedia.org"
+            ],
+            "pace": {
+              "burst": 2,
+              "per_minute": 30
+            }
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "info.lua",
+            "finds": [
+              "info",
+              "covers"
+            ],
+            "finds_by": [
+              "title_author"
+            ],
+            "id": "wikidata",
+            "languages": [
+              "*"
+            ],
+            "type": "book_info"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "de": "Buchinformationen, Reihen, Übersetzer und Cover von Wikidata",
+          "en": "Multilingual book details, series, translators and covers from Wikidata",
+          "es": "Datos de libros, series, traductores y portadas de Wikidata"
+        },
+        "tested": {
+          "date": "2026-11-24",
+          "on": "www.wikidata.org/w/api.php"
+        },
+        "version": "1.0.1"
+      },
+      "may": [
+        "book_query",
+        "network.host:commons.wikimedia.org",
+        "network.host:upload.wikimedia.org",
+        "network.host:www.wikidata.org",
+        "provides.book_info:wikidata",
+        "provides.book_info:wikidata.finds_by:title_author"
+      ],
+      "name": "crates/addons/included/wikidata",
+      "permissions": "8617890e45415d000f22919404717ee2228fd778a483f2bc0834a9db748bb92b",
+      "tells": [
+        "sends.book_details_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Your Name"
+        },
+        "category": "import",
+        "glyph": "catalogue",
+        "id": "org.example.import-starter",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Import starter"
+        },
+        "permissions": {
+          "network": {
+            "hosts": [
+              "api.example.org"
+            ]
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "searches_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "catalog.lua",
+            "id": "example",
+            "type": "import_source"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "en": "Browse the Example catalog, search it and add its books"
+        },
+        "version": "0.1.0"
+      },
+      "may": [
+        "network.host:api.example.org",
+        "provides.import_source:example"
+      ],
+      "name": "docs/addons/templates/import",
+      "permissions": "c571d1c7782d4d418375ec312fa45ece0614f0af4e21493991cb4bec3ea9208d",
+      "tells": [
+        "sends.searches_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Your Name"
+        },
+        "category": "info",
+        "glyph": "search",
+        "id": "org.example.info-starter",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Info starter"
+        },
+        "permissions": {
+          "book_query": true,
+          "network": {
+            "hosts": [
+              "api.example.org"
+            ],
+            "pace": {
+              "burst": 2,
+              "per_minute": 30
+            }
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "info.lua",
+            "finds": [
+              "info",
+              "covers"
+            ],
+            "finds_by": [
+              "isbn",
+              "title_author"
+            ],
+            "id": "example",
+            "languages": [
+              "*"
+            ],
+            "type": "book_info"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "en": "Book information and covers from the Example catalog"
+        },
+        "version": "0.1.0"
+      },
+      "may": [
+        "book_query",
+        "network.host:api.example.org",
+        "provides.book_info:example",
+        "provides.book_info:example.finds_by:isbn",
+        "provides.book_info:example.finds_by:title_author"
+      ],
+      "name": "docs/addons/templates/info",
+      "permissions": "c3c15961027094ba126dafdb4315b4596f310640332201ab18bb38398d8c953e",
+      "tells": [
+        "sends.book_details_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Your Name"
+        },
+        "category": "send",
+        "glyph": "reader",
+        "id": "org.example.reader-profiles-starter",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Example Reader card"
+        },
+        "permissions": {},
+        "privacy": {
+          "collects": [],
+          "sends": []
+        },
+        "provides": [
+          {
+            "data": "profiles.json",
+            "id": "example",
+            "readers": [
+              "example"
+            ],
+            "type": "device_profiles"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "en": "Sends books to the memory card of an Example Reader"
+        },
+        "tested": {
+          "date": "2026-11-12",
+          "on": "Example Reader, firmware 1.0"
+        },
+        "version": "0.1.0",
+        "works_with": {
+          "devices": [
+            "Example Reader"
+          ],
+          "needs": "Memory card inserted in your computer"
+        }
+      },
+      "may": [
+        "provides.device_profiles:example",
+        "provides.device_profiles:example.reader:example"
+      ],
+      "name": "docs/addons/templates/reader-profiles",
+      "permissions": "bbc505ffc07919c2add0d72d52ab370ae0e26799e3c6b8db611e624b99e175f6",
+      "tells": []
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Your Name"
+        },
+        "category": "send",
+        "glyph": "wifi",
+        "id": "org.example.send-starter",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Example Reader over Wi-Fi"
+        },
+        "permissions": {
+          "network": {
+            "local_device": {
+              "ports": [
+                8080
+              ]
+            }
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_files_to_your_device"
+          ]
+        },
+        "provides": [
+          {
+            "can_list": true,
+            "converts": [
+              "epub"
+            ],
+            "entry": "send.lua",
+            "formats": [
+              "epub",
+              "pdf"
+            ],
+            "id": "reader",
+            "max_file_mb": 100,
+            "type": "send_target"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "key": "address",
+            "type": "host"
+          },
+          {
+            "default": "/Books",
+            "key": "folder",
+            "role": "folder",
+            "type": "text"
+          }
+        ],
+        "summary": {
+          "en": "Send books to an Example Reader on your own network, without a cable"
+        },
+        "version": "0.1.0",
+        "works_with": {
+          "devices": [
+            "Example Reader"
+          ],
+          "needs": "Book transfer open on the reader"
+        }
+      },
+      "may": [
+        "network.local_device:8080",
+        "provides.send_target:reader"
+      ],
+      "name": "docs/addons/templates/send",
+      "permissions": "46599f167c4a9fdbee4036a2a31109e4fc29e94b9f0f65577915b32f6cbd80a8",
+      "tells": [
+        "sends.book_files_to_your_device"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Your Name"
+        },
+        "category": "sync",
+        "glyph": "refresh",
+        "id": "org.example.sync-starter",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Example Shelf"
+        },
+        "permissions": {
+          "network": {
+            "named_server": true,
+            "pace": {
+              "burst": 10,
+              "per_minute": 60
+            }
+          },
+          "reading_state": true,
+          "secrets": true
+        },
+        "privacy": {
+          "collects": [
+            "account"
+          ],
+          "sends": [
+            "reading_state_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "carries": [
+              "status",
+              "progress",
+              "finished_at"
+            ],
+            "directions": [
+              "from",
+              "to"
+            ],
+            "entry": "sync.lua",
+            "id": "shelf",
+            "match_by": "identifiers",
+            "type": "reading_sync"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "key": "server",
+            "type": "server"
+          },
+          {
+            "key": "user",
+            "role": "user",
+            "type": "text"
+          },
+          {
+            "key": "password",
+            "role": "password",
+            "type": "secret"
+          }
+        ],
+        "summary": {
+          "en": "Your reading, in step with your shelf on an Example Shelf server"
+        },
+        "version": "0.1.0"
+      },
+      "may": [
+        "network.named_server",
+        "provides.reading_sync:shelf",
+        "provides.reading_sync:shelf.carries:finished_at",
+        "provides.reading_sync:shelf.carries:progress",
+        "provides.reading_sync:shelf.carries:status",
+        "provides.reading_sync:shelf.direction:from",
+        "provides.reading_sync:shelf.direction:to",
+        "provides.reading_sync:shelf.match_by:identifiers",
+        "reading_state",
+        "secrets"
+      ],
+      "name": "docs/addons/templates/sync",
+      "permissions": "56c13095b4e96f7ed480e24616f3de1c448b6fe464625efaa38ae7e630475857",
+      "tells": [
+        "collects.account",
+        "sends.reading_state_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Your Name"
+        },
+        "category": "tools",
+        "glyph": "link",
+        "id": "org.example.tools-starter",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Tools starter"
+        },
+        "permissions": {
+          "book_details": true,
+          "links": {
+            "hosts": [
+              "example.org"
+            ]
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_in_links"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "actions.lua",
+            "gives": "text",
+            "id": "markdown_links",
+            "max_books": 100,
+            "type": "book_action"
+          },
+          {
+            "entry": "actions.lua",
+            "gives": "link",
+            "host": "example.org",
+            "id": "search",
+            "type": "book_action"
+          },
+          {
+            "entry": "list.lua",
+            "extension": "md",
+            "file_name": "reading-list",
+            "id": "markdown",
+            "type": "list_export"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "en": "Copy books as Markdown links, find a book on example.org, save a list as Markdown"
+        },
+        "version": "0.1.0"
+      },
+      "may": [
+        "book_details",
+        "links:example.org",
+        "provides.book_action:markdown_links",
+        "provides.book_action:markdown_links.gives:text",
+        "provides.book_action:search",
+        "provides.book_action:search.gives:link",
+        "provides.list_export:markdown"
+      ],
+      "name": "docs/addons/templates/tools",
+      "permissions": "120fe7eb6080a5086619debf6dcf8f44f196942ce22e54e1010eb7c2dd5088d8",
+      "tells": [
+        "sends.book_details_in_links"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Your Name",
+          "url": "https://example.org"
+        },
+        "category": "send",
+        "glyph": "wifi",
+        "homepage": "https://example.org/reader-wifi",
+        "id": "org.example.reader-wifi",
+        "license": "MIT OR Apache-2.0",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Example Reader over Wi-Fi",
+          "pt-BR": "Example Reader por Wi-Fi"
+        },
+        "permissions": {
+          "network": {
+            "local_device": {
+              "ports": [
+                80,
+                8080
+              ]
+            }
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_files_to_your_device"
+          ]
+        },
+        "provides": [
+          {
+            "can_list": true,
+            "converts": [
+              "epub"
+            ],
+            "entry": "lib/send.lua",
+            "formats": [
+              "epub",
+              "txt"
+            ],
+            "id": "reader",
+            "max_file_mb": 200,
+            "type": "send_target"
+          },
+          {
+            "data": "data/readers.json",
+            "id": "drives",
+            "readers": [
+              "example_2"
+            ],
+            "type": "device_profiles"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "default": "reader.local",
+            "key": "address",
+            "type": "host"
+          },
+          {
+            "default": "/Books",
+            "key": "folder",
+            "role": "folder",
+            "type": "text"
+          }
+        ],
+        "source": "https://example.org/reader-wifi/source",
+        "summary": {
+          "en": "Send books to an Example Reader without a cable"
+        },
+        "support": "https://example.org/reader-wifi/issues",
+        "tested": {
+          "date": "2026-11-10",
+          "on": "Example Reader 2, firmware 1.3.0"
+        },
+        "version": "1.0.0-beta.1",
+        "works_with": {
+          "devices": [
+            "Example Reader 2"
+          ],
+          "needs": "Firmware 1.3 or newer"
+        }
+      },
+      "may": [
+        "network.local_device:80",
+        "network.local_device:8080",
+        "provides.device_profiles:drives",
+        "provides.device_profiles:drives.reader:example_2",
+        "provides.send_target:reader"
+      ],
+      "name": "a send target",
+      "permissions": "9973dbf7ec0fc5cda928cff5e538fd7bdb020536ee82ac39a47f130ca698ad81",
+      "tells": [
+        "sends.book_files_to_your_device"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Someone"
+        },
+        "category": "sync",
+        "id": "org.example.shelf",
+        "license": "ISC",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Example Shelf"
+        },
+        "permissions": {
+          "network": {
+            "hosts": [
+              "api.example.org",
+              "*.cdn.example.org"
+            ],
+            "named_server": true,
+            "pace": {
+              "burst": 5,
+              "per_minute": 30
+            }
+          },
+          "reading_state": true,
+          "secrets": true,
+          "sign_in": {
+            "authorize": "https://example.org/oauth/authorize",
+            "client_id": "example-shelf.1",
+            "issuer": "https://api.example.org",
+            "kind": "oauth2_pkce",
+            "revoke": "https://api.example.org/oauth/revoke",
+            "scopes": [
+              "read:shelf",
+              "write:shelf"
+            ],
+            "token": "https://api.example.org/oauth/token"
+          }
+        },
+        "privacy": {
+          "collects": [
+            "account"
+          ],
+          "sends": [
+            "reading_state_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "carries": [
+              "status",
+              "progress",
+              "finished_at"
+            ],
+            "directions": [
+              "from",
+              "to"
+            ],
+            "entry": "sync.lua",
+            "id": "shelf",
+            "match_by": "document",
+            "type": "reading_sync"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "default": "sync.example.org",
+            "key": "server",
+            "type": "server"
+          },
+          {
+            "key": "user",
+            "role": "user",
+            "type": "text"
+          },
+          {
+            "key": "password",
+            "role": "password",
+            "type": "secret"
+          }
+        ],
+        "summary": {
+          "en": "Your reading at Example Shelf"
+        },
+        "version": "2.3.4"
+      },
+      "may": [
+        "network.host:*.cdn.example.org",
+        "network.host:api.example.org",
+        "network.named_server",
+        "provides.reading_sync:shelf",
+        "provides.reading_sync:shelf.carries:finished_at",
+        "provides.reading_sync:shelf.carries:progress",
+        "provides.reading_sync:shelf.carries:status",
+        "provides.reading_sync:shelf.direction:from",
+        "provides.reading_sync:shelf.direction:to",
+        "provides.reading_sync:shelf.match_by:document",
+        "reading_state",
+        "secrets",
+        "sign_in.authorize:https://example.org/oauth/authorize",
+        "sign_in.client:example-shelf.1",
+        "sign_in.issuer:api.example.org",
+        "sign_in.revoke:https://api.example.org/oauth/revoke",
+        "sign_in.scope:read:shelf",
+        "sign_in.scope:write:shelf",
+        "sign_in.token:https://api.example.org/oauth/token",
+        "sign_in:example.org"
+      ],
+      "name": "a reading sync",
+      "permissions": "3a37f5a4fbbec64e4c68952ed64f706ddd2410bf3315500b7533a0bc58d588d5",
+      "tells": [
+        "collects.account",
+        "sends.reading_state_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 2,
+        "author": {
+          "name": "Someone"
+        },
+        "category": "tools",
+        "id": "org.example.find",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Find a book"
+        },
+        "permissions": {
+          "book_details": true,
+          "input_file": [
+            "csv"
+          ],
+          "library_organize": true,
+          "links": {
+            "hosts": [
+              "*.example.org"
+            ]
+          },
+          "reading_state": true
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_in_links"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "find.lua",
+            "gives": "link",
+            "host": "books.example.org",
+            "id": "find",
+            "max_books": 1,
+            "type": "book_action"
+          },
+          {
+            "entry": "find.lua",
+            "gives": "text",
+            "id": "cite",
+            "max_books": 20,
+            "type": "book_action"
+          },
+          {
+            "entry": "list.lua",
+            "extension": "csv",
+            "file_name": "My books",
+            "id": "csv",
+            "type": "list_export"
+          },
+          {
+            "carries": [
+              "status",
+              "tags"
+            ],
+            "entry": "list.lua",
+            "extensions": [
+              "csv"
+            ],
+            "id": "csv",
+            "type": "list_import"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "default": "collections",
+            "key": "shelves",
+            "options": [
+              "collections",
+              "tags"
+            ],
+            "type": "choice"
+          },
+          {
+            "default": true,
+            "key": "ratings",
+            "type": "toggle"
+          }
+        ],
+        "summary": {
+          "en": "Find a book at Example"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "book_details",
+        "input_file:csv",
+        "library_organize",
+        "links:*.example.org",
+        "provides.book_action:cite",
+        "provides.book_action:cite.gives:text",
+        "provides.book_action:find",
+        "provides.book_action:find.gives:link",
+        "provides.list_export:csv",
+        "provides.list_import:csv",
+        "provides.list_import:csv.carries:status",
+        "provides.list_import:csv.carries:tags",
+        "reading_state"
+      ],
+      "name": "a link action",
+      "permissions": "51ef0bab5ce2e50ba0b04c50bf3bd353fa91e988c24b00bfc6b8c22e57a61212",
+      "tells": [
+        "sends.book_details_in_links"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Someone"
+        },
+        "category": "sync",
+        "id": "org.example.sync-defaults",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Sync Defaults"
+        },
+        "permissions": {
+          "network": {
+            "hosts": [
+              "api.example.org"
+            ]
+          },
+          "reading_state": true,
+          "sign_in": {
+            "authorize": "https://example.org/oauth/authorize",
+            "client_id": "sync-defaults",
+            "issuer": "https://api.example.org",
+            "kind": "oauth2_pkce",
+            "scopes": [
+              "read:shelf"
+            ],
+            "token": "https://api.example.org/oauth/token"
+          }
+        },
+        "privacy": {
+          "collects": [
+            "account"
+          ],
+          "sends": [
+            "reading_state_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "carries": [
+              "status"
+            ],
+            "directions": [
+              "from"
+            ],
+            "entry": "sync.lua",
+            "id": "svc",
+            "type": "reading_sync"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "en": "Reading sync with default match_by"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "network.host:api.example.org",
+        "provides.reading_sync:svc",
+        "provides.reading_sync:svc.carries:status",
+        "provides.reading_sync:svc.direction:from",
+        "provides.reading_sync:svc.match_by:identifiers",
+        "reading_state",
+        "sign_in.authorize:https://example.org/oauth/authorize",
+        "sign_in.client:sync-defaults",
+        "sign_in.issuer:api.example.org",
+        "sign_in.scope:read:shelf",
+        "sign_in.token:https://api.example.org/oauth/token",
+        "sign_in:example.org"
+      ],
+      "name": "edge: omitted match_by and revoke",
+      "permissions": "297ce01860cd0b67821515e1c59e33317ab8f723242f093f723fc6d49b6a10fc",
+      "tells": [
+        "collects.account",
+        "sends.reading_state_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 1,
+        "author": {
+          "name": "Someone"
+        },
+        "category": "send",
+        "id": "org.example.ports-sort",
+        "license": "MIT",
+        "min_app": "0.1.0",
+        "name": {
+          "en": "Ports Sort"
+        },
+        "permissions": {
+          "network": {
+            "local_device": {
+              "ports": [
+                80,
+                443
+              ]
+            }
+          }
+        },
+        "privacy": {
+          "sends": [
+            "book_files_to_your_device"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "send.lua",
+            "formats": [
+              "epub"
+            ],
+            "id": "reader",
+            "type": "send_target"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "default": "reader.local",
+            "key": "address",
+            "type": "host"
+          }
+        ],
+        "summary": {
+          "en": "Send to local reader on ports 80 and 443"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "network.local_device:443",
+        "network.local_device:80",
+        "provides.send_target:reader"
+      ],
+      "name": "edge: lexicographic ports and omitted collects",
+      "permissions": "d252011a98b5484f1639877960d29a3815baf7089d10cb70bfa3ff0e49882d57",
+      "tells": [
+        "sends.book_files_to_your_device"
+      ]
+    }
+  ]
+}

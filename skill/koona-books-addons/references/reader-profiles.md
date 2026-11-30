@@ -9,18 +9,22 @@ Reader profiles are data, not a script. An add-on names a `.json` file of profil
 it when the add-on is installed and each time its readers are gathered. Nothing of it runs, so it
 reaches nothing: no network, no file on the computer, no secret.
 
-The included add-on Xteink memory card is reader profiles alone:
+The starter `../templates/reader-profiles/` is reader profiles alone:
 
-<!-- generated:file ../examples/xteink-card/profiles.json -->
+<!-- generated:file ../templates/reader-profiles/profiles.json -->
 ```json
 {
   "schema": 1,
   "profiles": [
-    { "id": "x4", "name": "Xteink X4",
-      "markers": [[".crosspoint"]],
-      "formats": ["epub", "txt"], "converts": ["epub"],
+    {
+      "id": "example",
+      "name": "Example Reader",
+      "markers": [[".example-reader"]],
+      "formats": ["epub", "txt"],
+      "converts": ["epub"],
       "pattern": "{author}",
-      "protected": [".crosspoint"] }
+      "protected": [".example-reader"]
+    }
   ]
 }
 ```
@@ -299,7 +303,7 @@ The size of the file is in [limits.md](limits.md) ("A file of reader profiles").
 | Profiles in one file | 1 to 8 |
 | A profile's `id` | 32 characters |
 | A profile's `name` | 60 characters |
-| `formats` | 11, each one of: `kepub`, `epub`, `fb2`, `fb2.zip`, `pdf`, `mobi`, `azw3`, `txt`, `xtc`, `bmp`, `fbz` |
+| `formats` | 12, each one of: `kepub`, `epub`, `fb2`, `fb2.zip`, `pdf`, `mobi`, `azw3`, `txt`, `xtc`, `bmp`, `fbz`, `cbz` |
 | `converts` | each one of: `epub`, `kepub`, `azw3` |
 | `usb_vendors` | 8 |
 | `markers` | 4 sets of 4 names |

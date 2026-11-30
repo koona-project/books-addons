@@ -1,6 +1,6 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { packAddonDir, type Manifest, type PackedAddon } from "./pack.ts";
 import { validateJsonSchema } from "./schema.ts";
 
@@ -280,7 +280,7 @@ export function cloneAtCommit(repository: string, commit: string): string {
   const dir = mkdtempSync(join(tmpdir(), "books-addons-clone-"));
   try {
     const run = (args: string[]) =>
-      Bun.spawnSync(["git", ...args], {
+      Bun.spawnSync(["git", "-c", "core.autocrlf=false", ...args], {
         cwd: dir,
         stdout: "pipe",
         stderr: "pipe",
@@ -471,7 +471,8 @@ export function validateRegistryFile(
       return { ok: false, entry, errors: [`Add-on folder "${entry.folder || "."}" does not exist in repository`] };
     }
     const addonReal = realpathSync(candidate);
-    if (addonReal !== rootReal && !addonReal.startsWith(`${rootReal}/`)) {
+    const rel = relative(rootReal, addonReal);
+    if (rel !== "" && (rel === ".." || rel.startsWith(`..${sep}`) || rel.startsWith("../") || isAbsolute(rel))) {
       return { ok: false, entry, errors: [`Folder "${entry.folder}" escapes repository root`] };
     }
     return validateAddonFolder(addonReal, entry, ctx);

@@ -24,7 +24,9 @@ may not ask for them. The app refuses a `tools` manifest that asks for any of th
 - `permissions.network`, in any form: no host, no device, no server, no pace.
 - `permissions.secrets`.
 - `permissions.sign_in`.
-- `settings`: nothing draws a form for a tools add-on, and `ctx.settings` is always an empty table.
+- `settings`: at API level 1, no settings are allowed. At API level 2, `choice` and `toggle` settings
+  are allowed and passed in `ctx.settings` (`toggle` as a Luau boolean); `text`, `secret`, `host` and
+  `server` settings remain refused.
 - `permissions.book_query`: there is no network to ask about a book through.
 - `permissions.reading_state` without a list exporter or a list importer: a book action never gets the
   reading state.
@@ -171,9 +173,13 @@ book = { title, subtitle,
          published = "1869" or "1869-03" or "1869-03-01",
          identifiers = { isbn = { "9780140447934", "0140447938" }, hardcover = { "123" } },
          tags = { "classics", ... },
+         -- only for an API level 2 list exporter:
+         collections = { "Sci-Fi", ... },
+         original = { title = "Solaris", language = "pl" },
          -- only for a list exporter of an add-on with reading_state:
-         status = "unread" | "reading" | "finished", progress = 0.62,
-         finished_at = "2026-11-07", added_at = "2026-01-15", favorite = true }
+         status = "unread" | "reading" | "finished" | "set_aside", progress = 0.62,
+         started_at = "2026-10-01", finished_at = "2026-11-07", added_at = "2026-01-15",
+         favorite = true, rating = 8 }
 ```
 
 | Field | What it holds |
@@ -187,6 +193,8 @@ book = { title, subtitle,
 | `published` | `yyyy`, `yyyy-MM` or `yyyy-MM-dd`, as much as the library knows; absent when it knows nothing. |
 | `identifiers` | Always a table. Each kind (`isbn`, `hardcover`, ...) holds a list of texts, also for one value: every value the library has for that kind, each once, as the library holds it (an ISBN may have hyphens). An empty table when the book has none. |
 | `tags` | Always a list, each tag once, maybe empty. |
+| `collections` | API level 2 list exporters only: the manual collections the book belongs to (up to 16 names), absent when empty. |
+| `original` | API level 2 list exporters only: `{ title, language? }` when the book has an original title recorded. |
 
 Every text is cleaned before the script sees it: control and invisible characters are removed, white
 space runs together into one space (a line break in a title is a space), and each text is cut to the
@@ -195,7 +203,7 @@ for is left out: a language that is no tag, a date that is not a real one, a ser
 a number from 0 to 100,000, a kind of identifier that is not a code.
 
 A script never gets the book's file or formats, a path, the cover, the description, the person's
-notes, the book's collections, or the book's place in the library.
+notes, or the book's place in the library (and book actions or API level 1 exporters never get collections).
 
 ### The reading fields
 
@@ -204,11 +212,13 @@ book action never gets these fields, whatever the manifest says.
 
 | Field | What it holds |
 | --- | --- |
-| `status` | `unread`, `reading` or `finished`. `set_aside` is a word of the contract, and a script should know it, but the library has no such state, so the app does not hand it over. |
+| `status` | `unread`, `reading`, `finished` or `set_aside`. |
 | `progress` | A number from 0 to 1, when the library has one and the book is not unread. |
+| `started_at` | API level 2 only: the day the book was started (`yyyy-MM-dd`), when the library has one. |
 | `finished_at` | The day the book was finished (`yyyy-MM-dd`), when the library has one. |
 | `added_at` | The day the book was added to the library. |
 | `favorite` | Always there: `true` or `false`. |
+| `rating` | API level 2 only: integer `1..=10` (half-stars, e.g. `8` = 4 stars), absent when unrated. |
 
 ## Book actions
 
@@ -592,11 +602,13 @@ nothing before they apply it.
 | `id` | The entry's id. |
 | `entry` | The script. |
 | `extensions` | The extensions of the files it reads: one or more, each of lower-case letters and digits, each also listed in `permissions.input_file`. The open dialog shows only such files. |
-| `carries` | What its rows may change: one or more of `status`, `progress`, `finished_at`. A row's `set` may hold only these keys. |
+| `carries` | What its rows may change: `status`, `progress`, `finished_at`, and at API level 2 also `started_at`, `favorite`, `rating` (integer 1..=10 half-stars), `tags`, `collections` (up to 16 per row), `identifiers`. A row's `set` may hold only these keys. |
 
-An importer needs `"reading_state": true` (it changes the reading of books) and `"input_file"`, the list
-of extensions the person is told it reads. It needs no `book_details`: it is handed no book. An add-on
-with an importer and nothing else may not ask for `book_details`.
+An importer needs `"reading_state": true` when `carries` includes `status`, `progress`, `finished_at`
+or `started_at`, `"library_organize": true` (API level 2) when `carries` includes `favorite`, `rating`,
+`tags`, `collections` or `identifiers`, and `"input_file"`, the list of extensions the person is told
+it reads. It needs no `book_details`: it is handed no book. An add-on with an importer and nothing else
+may not ask for `book_details`.
 
 The starter with an importer added:
 
@@ -900,6 +912,7 @@ importer has more (both in [limits.md](limits.md)). What a tools call is handed 
 | A picked file, on disk | 8 MiB |
 | A picked file's text, as UTF-8 | 12 MiB |
 | Rows read from a picked file | 20,000 |
+| Collections of a book or imported row | 16 |
 | The picked file's name | 100 characters |
 <!-- /generated -->
 

@@ -41,6 +41,7 @@ export interface ManifestPermissions {
   };
   secrets?: boolean;
   reading_state?: boolean;
+  library_organize?: boolean;
   input_file?: string[];
   book_query?: boolean;
   book_details?: boolean;
@@ -335,6 +336,9 @@ export function permissionCodes(permissions: ManifestPermissions | undefined): s
   if (permissions.reading_state) {
     codes.push("reading_state");
   }
+  if (permissions.library_organize) {
+    codes.push("library_organize");
+  }
   for (const ext of permissions.input_file ?? []) {
     codes.push(`input_file:${ext}`);
   }
@@ -383,9 +387,7 @@ export function providesCodes(manifest: Manifest): string[] {
         for (const c of entry.carries ?? []) {
           codes.push(`${head}.carries:${c}`);
         }
-        if (entry.match_by) {
-          codes.push(`${head}.match_by:${entry.match_by}`);
-        }
+        codes.push(`${head}.match_by:${entry.match_by ?? "identifiers"}`);
         break;
       case "list_import":
         for (const c of entry.carries ?? []) {
@@ -488,8 +490,8 @@ export function buildListing(manifest: Manifest, fileNames: readonly string[]): 
     };
   }
   const syncEntry = manifest.provides.find((p) => p.type === "reading_sync");
-  if (syncEntry?.match_by) {
-    listing.match_by = syncEntry.match_by;
+  if (syncEntry) {
+    listing.match_by = syncEntry.match_by ?? "identifiers";
   }
 
   return listing;
@@ -572,7 +574,7 @@ export function packAddonDir(dir: string): PackedAddon {
     may,
     tells,
     listing,
-    matchBy: syncEntry?.match_by,
+    matchBy: syncEntry ? (syncEntry.match_by ?? "identifiers") : undefined,
     manifest,
     files,
   };
@@ -608,21 +610,58 @@ function hostOf(address: string): string {
   }
 }
 
-export function plainEnglishPermissions(manifest: Manifest): string[] {
-  const asked = manifest.permissions ?? {};
-  const tools = manifest.category === "tools";
-  const lines: string[] = [];
+const PERMISSION_KEYS = [
+  "network",
+  "secrets",
+  "sign_in",
+  "reading_state",
+  "library_organize",
+  "input_file",
+  "book_query",
+  "book_details",
+  "links",
+] as const;
 
-  for (const [key, value] of Object.entries(asked)) {
+function ownPermission(table: Record<string, unknown>, key: string): unknown {
+  return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+}
+
+export function plainEnglishPermissions(manifest: Manifest): string[] {
+  const asked =
+    manifest.permissions && typeof manifest.permissions === "object"
+      ? (manifest.permissions as Record<string, unknown>)
+      : {};
+  const tools = manifest.category === "tools";
+  const inputFiles = ownPermission(asked, "input_file");
+  const hasInputFile = Array.isArray(inputFiles) && inputFiles.length > 0;
+  const keys = [
+    ...PERMISSION_KEYS.filter((k) => ownPermission(asked, k) !== undefined),
+    ...Object.keys(asked).filter((k) => !(PERMISSION_KEYS as readonly string[]).includes(k)),
+  ];
+
+  const lines: string[] = [];
+  let usesNetwork = false;
+
+  for (const key of keys) {
+    const value = ownPermission(asked, key);
     if (value === false || value === null || value === undefined) continue;
     if (key === "network") {
       const net = value as NonNullable<ManifestPermissions["network"]>;
-      const hosts = (net.hosts ?? []).map((host) =>
+      const hosts = (Array.isArray(net.hosts) ? net.hosts : []).map((host) =>
         host.startsWith("*.") ? `any site whose name ends in ${host.slice(1)}` : host,
       );
-      if (hosts.length > 0) lines.push(`Reaches ${hosts.join(", ")} on the internet`);
-      if (net.local_device) lines.push("Reaches one device on your network, at the address you give");
-      if (net.named_server) lines.push("Reaches one server whose address you type");
+      if (hosts.length > 0) {
+        usesNetwork = true;
+        lines.push(`Reaches ${hosts.join(", ")} on the internet`);
+      }
+      if (net.local_device) {
+        usesNetwork = true;
+        lines.push("Reaches one device on your network, at the address you give");
+      }
+      if (net.named_server) {
+        usesNetwork = true;
+        lines.push("Reaches one server whose address you type");
+      }
     } else if (key === "secrets") {
       lines.push("Reads the password you type into its form");
     } else if (key === "sign_in") {
@@ -633,15 +672,21 @@ export function plainEnglishPermissions(manifest: Manifest): string[] {
     } else if (key === "reading_state") {
       if (tools) {
         lines.push(
-          asked.input_file
+          hasInputFile
             ? "Changes the reading status of your books from a file you pick, after you confirm"
             : "Sees the reading status and dates of the books you choose",
         );
       } else {
         lines.push("Sees the reading state of the books you sync");
       }
+    } else if (key === "library_organize") {
+      lines.push(
+        "Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
+      );
     } else if (key === "input_file") {
-      lines.push(`Reads one file you pick (${([] as string[]).concat(value as string[]).join(", ")})`);
+      if (hasInputFile) {
+        lines.push(`Reads one file you pick (${(inputFiles as string[]).join(", ")})`);
+      }
     } else if (key === "book_query") {
       lines.push("Sees the title, authors and ISBN of the books you look up");
     } else if (key === "book_details") {
@@ -649,14 +694,14 @@ export function plainEnglishPermissions(manifest: Manifest): string[] {
     } else if (key === "links") {
       const links = value as { hosts?: string[] };
       lines.push(
-        `Opens pages at ${(links.hosts ?? []).join(", ")} with the title, author and ISBN of the book you choose`,
+        `Opens pages at ${(Array.isArray(links.hosts) ? links.hosts : []).join(", ")} with the title, author and ISBN of the book you choose`,
       );
     } else {
       lines.push(key);
     }
   }
 
-  if (!asked.network) {
+  if (!usesNetwork) {
     lines.push("Does not use the network");
   }
   return lines;
@@ -672,6 +717,7 @@ export function plainEnglishPermissionsFromCodes(may: readonly string[], categor
   let namedServer = false;
   let secrets = false;
   let readingState = false;
+  let libraryOrganize = false;
   const inputFiles: string[] = [];
   let bookQuery = false;
   let bookDetails = false;
@@ -691,6 +737,8 @@ export function plainEnglishPermissionsFromCodes(may: readonly string[], categor
       secrets = true;
     } else if (code === "reading_state") {
       readingState = true;
+    } else if (code === "library_organize") {
+      libraryOrganize = true;
     } else if (code.startsWith("input_file:")) {
       inputFiles.push(code.slice("input_file:".length));
     } else if (code === "book_query") {
@@ -722,6 +770,11 @@ export function plainEnglishPermissionsFromCodes(may: readonly string[], categor
     } else {
       lines.push("Sees the reading state of the books you sync");
     }
+  }
+  if (libraryOrganize) {
+    lines.push(
+      "Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
+    );
   }
   if (inputFiles.length > 0) {
     lines.push(`Reads one file you pick (${inputFiles.join(", ")})`);

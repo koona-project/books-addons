@@ -28,7 +28,7 @@ Where the catalog is decides almost everything else.
 | `ctx.settings` | Only the defaults your manifest gives: nothing is typed | What the person typed in the form |
 | Secrets | None: `koona.secret.get` answers `nil` | What the person typed, from the keychain |
 | `check` | Not called | Called by Test connection and when the catalog is saved |
-| The app's sign-in to its own fetches | None | Basic, to that server only, when a user name is set |
+| The app's sign-in to its own fetches | None | HTTP Basic or RFC 7616 HTTP Digest (`SHA-256`, `SHA-256-sess`, `MD5`, `MD5-sess`), to that server only, when a user name is set |
 
 A manifest may ask for both: a server the person names whose files sit on a host the manifest lists.
 Then every catalog is one the person names, and the listed hosts are only more places the script and
@@ -44,9 +44,10 @@ there is no `check` to name it, and no locale key for it.
   needs the person's key or account cannot be a catalog at listed hosts; make it one at a server the
   person names.
 - **A file link that needs a token or a header cannot be downloaded.** The app downloads every file
-  and cover itself, and it signs in only with `Authorization: Basic` from the user and the password,
-  and only to the server the person named. A file is `{ url, format, size }`: there is no way to hand
-  the app a header, a cookie or a token for it.
+  and cover itself, and it authenticates only with HTTP Basic or RFC 7616 HTTP Digest (`SHA-256`,
+  `SHA-256-sess`, `MD5`, `MD5-sess`) from the user name and the password, and only to the server the
+  person named. A file is `{ url, format, size }`: there is no way to hand the app a header, a cookie
+  or a token for it.
 - **A catalog at a server the person names cannot be tried from a developer's folder** while the
   OPDS catalogs add-on that comes with Koona Books is offered: the form for a new catalog opens for the
   first add-on that offers one, which is that one. It is offered while it is on, and also while it
@@ -94,7 +95,8 @@ sends.searches_to_service
 - **`category`** is `import`, and every entry is an `import_source`. An entry has only `type`, `id`
   and `entry`.
 - **`permissions.network`** names where the catalog is: `hosts`, or `named_server`, or both. A
-  catalog is somewhere on the internet or on the person's network; a reader on their network
+  catalog is somewhere on the internet, on the person's home network, or on this computer
+  (`localhost`, `127.0.0.1` or `[::1]`, for a server the person names); a reader on their network
   (`local_device`) is not a place books come from, and is refused for an import source.
 - **`pace`** may be added under `network` when the service states a request limit. The requests of
   one call to your script (one page, one search) wait for their turn at that pace. An import source's
@@ -173,15 +175,19 @@ Each role may stand once. A password is signed in with a user, so `"role": "pass
 ```
 
 Your script reads them as it reads any setting: the user name in `ctx.settings`, the password with
-`koona.secret.get(key)`, and it signs its own requests in as the catalog wants (OPDS catalogs take
-`Authorization: Basic`; see `headers` in [`../examples/opds/opds.lua`](../examples/opds/opds.lua)).
+`koona.secret.get(key)`, and it signs its own requests in as the catalog wants (OPDS catalogs use
+HTTP Basic or RFC 7616 HTTP Digest sign-in; see the request helpers in [`../examples/opds/opds.lua`](../examples/opds/opds.lua)).
 
-**The app signs in what it fetches itself**, a book's file and a cover: `Authorization: Basic` made of
-the user and the password, only when a user name is set, and only to the catalog's own server, the one
-the person named (the same scheme, host and port). Never to a host the manifest lists, and never on a
-redirect to anywhere else. A catalog at listed hosts has no server, so the app signs in nothing for
-it. A source with no such roles gets its files asked for with no sign-in. Every other setting is the
-script's own.
+**The app signs in what it fetches itself**, a book's file and a cover: it authenticates with both
+HTTP Basic and RFC 7616 HTTP Digest (`SHA-256`, `SHA-256-sess`, `MD5`, `MD5-sess`) made from the user
+name and the password, only when a user name is set, and only to the catalog's own server, the one
+the person named (the same scheme, host and port). Over `https://`, Koona Books sends preemptive
+`Basic` and upgrades to Digest on a `401` challenge; over plain `http://`, it waits for a `401`
+challenge (preferring Digest when offered) so credentials are never sent unchallenged on open or
+Digest-protected LAN servers. Credentials are never sent to a host the manifest lists, to a public
+`https://` mirror or CDN, or on a redirect to anywhere else. A catalog at listed hosts has no server,
+so the app signs in nothing for it. A source with no such roles gets its files asked for with no
+sign-in. Every other setting is the script's own.
 
 A user name with a colon in it is refused by the form (`bad_user`): it would move the line between
 the user and the password.
@@ -210,7 +216,7 @@ calls it, and a function it calls that is missing is the add-on's failure (`brok
   form). A catalog at listed hosts needs no `check`.
 
 ```text
-check(ctx)          -> { name = "Example Library" }        name optional
+check(ctx)          -> { name = "Example Library", start = "/opds" }   name and start optional
 browse(ctx, ask)    -> page            ask = { url = "..." }, or {} for the catalog's start
 search(ctx, ask)    -> page            ask = { query = "dune", note = "<a page's search>" }
 each, when it could not: { error = "<code>" }
@@ -236,7 +242,8 @@ codes are never a script's) are in [words.md](words.md).
 Asks the catalog whether it is there and what it calls itself. The app calls it from the form of a
 catalog the person names: Test connection runs it with what was typed (kept nowhere), and saving the
 form (Add catalog, or Save for a catalog being changed) runs it again to name the catalog it keeps. `name` is shown as the catalog's title; a catalog saved with no
-name is shown by its address. A failed check does not stop the person from saving.
+name is shown by its address. When `check` finds the feed at another path on the same server (for
+example `/opds` when the person typed only the host), it may also return `start` (a leading-slash path on `ctx.base`, such as `/opds`) to save as `ctx.start` for `browse`. A failed check does not stop the person from saving.
 
 A catalog at listed hosts has no form, so `check` is not called for it. The starter keeps one anyway,
 for a source that grows into one the person names.
@@ -275,10 +282,12 @@ with one search may write any text, as the starter writes `"all"`.
 ## The page
 
 ```text
-page = { title = "Newest", rows = { row, ... }, next = "<url>" or nil, search = "<note>" or nil }
+page = { title = "Newest", rows = { row, ... }, total = 120 or nil,
+         next = "<url>" or nil, search = "<note>" or nil }
 row  = { kind = "folder", title, summary, url, count }
-     | { kind = "book", title, authors = { "...", ... }, summary, language, cover = "<url>",
-         page = "<url>", files = { { url, format, size }, ... },
+     | { kind = "book", title, authors = { "...", ... }, summary, language,
+         series, series_index, publisher, published, categories = { "...", ... }, isbn,
+         cover = "<url>", page = "<url>", files = { { url, format, size }, ... },
          other = { { kind = "buy" | "borrow" | "subscribe" | "sample", url }, ... } }
 ```
 
@@ -288,6 +297,8 @@ of the wrong type is left out. The caps are in the table at the end of this page
 
 - **`title`**: the page's title. **`rows`**: its rows, in order. A page with no `rows` is an empty
   page. Only the first rows up to the cap are read; one of them that is not a row is left out.
+- **`total`**: how many items the catalog says the feed or search holds in all (a whole number of 0 or
+  more; a fraction is cut off), when the catalog states one.
 - **`next`**: the page after this one, an address the app hands back to `browse`. The app asks for it
   when the person wants more. A `next` this add-on may not reach is left out, and so is a `next` that
   is the address of the page itself. After a long run of `next` pages followed one after another, the
@@ -308,6 +319,10 @@ fraction is cut off). A folder with no title still opens: the app has a word for
 - **`language`**: a short code of letters, digits and hyphens, kept as you wrote it after cleaning,
   anything else left out. It is not turned into a tag: when your catalog writes `eng`, give
   `koona.lang.tag(code)` (`en`), as the starter does ([host-api.md](host-api.md)).
+- **`series`** and **`series_index`**: the series name and the book's number in it (a finite number,
+  such as `1` or `2.5`).
+- **`publisher`**, **`published`** (the publication date or year as text), **`categories`** (a list of
+  subject or tag names; one that is empty after cleaning is left out) and **`isbn`**.
 - **`cover`**: a picture of the cover, kept only when this add-on may reach it.
 - **`page`**: the book's page at the catalog's site, for the person's browser.
 - **`files`**: the files the app may download, each `{ url, format, size }`.
@@ -321,7 +336,7 @@ fraction is cut off). A folder with no title still opens: the app has a word for
 `format` is one of the formats the app takes from a catalog:
 
 <!-- generated:import-formats -->
-`epub`, `fb2`, `fbz`, `azw3`, `mobi`, `pdf`
+`epub`, `fb2`, `fbz`, `azw3`, `mobi`, `pdf`, `cbz`
 <!-- /generated -->
 
 (`fbz` is FB2 in a zip.) A file of any other format is left out of the row. The format only says what
@@ -346,12 +361,12 @@ lists, or the server the person named.
 | `ask.url` handed to `browse` | Checked before the script runs; one this add-on may not reach is `elsewhere` |
 | A folder's `url` | Kept only when this add-on may reach it; else the row is left out |
 | `next` | Kept only when this add-on may reach it; else left out |
-| `cover` | Kept only when this add-on may reach it. The app fetches it, small, under its own caps, signed in only at the catalog's own server |
-| A file's `url` | At a place this add-on may reach: offered, downloaded by the app. Anywhere else: shown with its host's name ("on another site"), never fetched; the person may open it in their browser |
-| `page`, an `other` link's `url` | Any web address. Never fetched by the app; opened in the person's browser only when they click it, through the app's own link check |
+| `cover` | Kept only when this add-on may reach it (`reaches`: the named catalog server, or a host the manifest lists). The app fetches it, small, under its own caps, signed in only at the catalog's own server |
+| A file's `url` | At a place this add-on may reach, or (on a named-server catalog) at a public `https://` mirror or CDN: offered, downloaded by the app (with credentials stripped off-origin, and SSRF-checked against private and loopback IPs). Anywhere else (such as a plain `http://` external link, or an unlisted host on a listed-hosts catalog): shown with its host's name ("on another site"), never fetched; the person may open it in their browser |
+| `page`, an `other` link's `url` | Any web address (a book with only `buy`, `borrow`, `subscribe` or `sample` links is shown as having "no free file"). Never fetched by the app; opened in the person's browser only when they click it, through the app's own link check |
 
-So a manifest lists every place a link it gives should be fetched from. A catalog whose covers or
-files sit on another host lists that host too:
+So a catalog at listed hosts lists every place a cover or file link should be fetched from. A catalog
+whose covers or files sit on another host lists that host too:
 
 <!-- sample:manifest-part import -->
 ```json
@@ -360,15 +375,19 @@ files sit on another host lists that host too:
 }
 ```
 
-The app's fetch follows a redirect only inside the rule it started in: a file at a listed host that
-redirects to a host the manifest does not list is not fetched, and fails as `moved`. The person sees
-that the file is elsewhere. A request your script makes follows the same rule; a redirect out of it
-comes back to the script as the redirect's own status ([host-api.md](host-api.md)).
+For a catalog at listed hosts, the app's fetch follows a redirect only inside the hosts the manifest
+lists: a file that redirects to a host the manifest does not list is not fetched, and fails as `moved`.
+For a catalog at a server the person names, `cover` URLs must stay on `reaches`, while a book `file`
+URL may point or redirect to a public `https://` mirror or CDN — Koona Books fetches it with
+credentials stripped and SSRF-checked against private and loopback IPs (a plain `http://` external
+redirect still fails as `moved`). A request your script makes never leaves `reaches`; a redirect out
+of it comes back to the script as the redirect's own status ([host-api.md](host-api.md)).
 
 ## What the app does with a book the person adds
 
 The person ticks books (a cap on how many at once), and the app downloads them one after another: each
-file only from a place this add-on may reach, signed in as above, streamed to the cache under a cap on
+file only from a place this add-on may reach (or a public `https://` mirror on a named-server catalog,
+without credentials), signed in only at the catalog's own server, streamed to the cache under a cap on
 its size, then looked at and handed to the usual import with the others. The script is not asked
 anything during a download. Every failure of a download is the app's own and has the app's words:
 `elsewhere`, `moved`, `not_a_book`, `too_large`, `unreachable`, `timeout`, `tls`, `sign_in`,

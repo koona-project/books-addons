@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://addme.dev/books/docs/schema/addon.schema.json",
   "title": "addon.json",
-  "description": "The manifest of a Koona Books add-on, as the app reads it at API level 1. Generated from the app's own check; what a schema cannot say is listed in x-koona-rules.",
-  "x-koona-api": 1,
+  "description": "The manifest of a Koona Books add-on, as the app reads it at API level 2. Generated from the app's own check; what a schema cannot say is listed in x-koona-rules.",
+  "x-koona-api": 2,
   "type": "object",
   "properties": {
     "schema": {
@@ -23,7 +23,7 @@
     "api": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 1
+      "maximum": 2
     },
     "min_app": {
       "$ref": "#/$defs/version"
@@ -286,6 +286,9 @@
           },
           "required": ["hosts"],
           "additionalProperties": false
+        },
+        "library_organize": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -326,13 +329,29 @@
             "pattern": "^[a-z][a-z0-9_]{0,31}$"
           },
           "type": {
-            "enum": ["text", "secret", "host", "server"]
+            "enum": ["text", "secret", "host", "server", "choice", "toggle"]
           },
           "default": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
           },
           "role": {
             "enum": ["folder", "user", "password"]
+          },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/entry_id"
+            }
           }
         },
         "required": ["key", "type"],
@@ -385,6 +404,7 @@
             "then": {
               "properties": {
                 "default": {
+                  "type": "string",
                   "maxLength": 253,
                   "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*|[0-9A-Fa-f:.]+)$"
                 }
@@ -404,6 +424,46 @@
               "properties": {
                 "default": {
                   "$ref": "#/$defs/host_name"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "choice"
+                }
+              },
+              "required": ["type"]
+            },
+            "then": {
+              "properties": {
+                "default": {
+                  "$ref": "#/$defs/entry_id"
+                }
+              },
+              "required": ["options"]
+            },
+            "else": {
+              "not": {
+                "required": ["options"]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "toggle"
+                }
+              },
+              "required": ["type"]
+            },
+            "then": {
+              "properties": {
+                "default": {
+                  "type": "boolean"
                 }
               }
             }
@@ -551,10 +611,10 @@
     "A sign-in's client_id is your own: one that an add-on of Koona's uses is refused.",
     "Every entry of provides is of the manifest's category: send_target and device_profiles are send, import_source is import, reading_sync is sync, book_info is info, book_action, list_export and list_import are tools.",
     "An id of provides is unique among the entries of its type; a setting's key is unique; there is one device_profiles entry at most.",
-    "Each entry needs its permission: a send target network.local_device; an import source network.hosts or network.named_server; a reading sync reading_state; book information book_query and network.hosts; a book action and a list exporter book_details; a link action also links; a list importer reading_state, and each of its extensions in input_file.",
-    "A permission that no entry uses is refused: local_device without a send target; named_server without a reading sync or an import source; pace without a reading sync, book information or an import source, or without hosts or named_server; sign_in without a reading sync; reading_state without a reading sync, a list exporter or a list importer; input_file without a list importer; book_query without book information; book_details without a book action or a list exporter; links without a link action.",
+    "Each entry needs its permission: a send target network.local_device; an import source network.hosts or network.named_server; a reading sync reading_state; book information book_query and network.hosts; a book action and a list exporter book_details; a link action also links; a list importer each of its extensions in input_file, reading_state when carries includes status/progress/finished_at/started_at, and library_organize when carries includes favorite/rating/tags/collections/identifiers.",
+    "A permission that no entry uses is refused: local_device without a send target; named_server without a reading sync or an import source; pace without a reading sync, book information or an import source, or without hosts or named_server; sign_in without a reading sync; reading_state without a reading sync, a list exporter or a list importer carrying a reading-state field; library_organize without a list importer carrying an organize field (API level 2+); input_file without a list importer; book_query without book information; book_details without a book action or a list exporter; links without a link action.",
     "A flag set to false asks for nothing and is the same as leaving it out; only true is held to these rules.",
-    "A tools add-on has no network, secrets, sign_in, book_query or settings. An add-on with a send target has no network.hosts, named_server, pace, secrets or sign_in. One that holds only reader profiles has no network, secrets or settings. One with book information has no secrets and no settings.",
+    "A tools add-on has no network, secrets, sign_in or book_query; at API level 1 it has no settings, and at API level 2+ it may have only choice and toggle settings. An add-on with a send target has no network.hosts, named_server, pace, secrets or sign_in. One that holds only reader profiles has no network, secrets or settings. One with book information has no secrets and no settings.",
     "network.local_device needs exactly one setting of the type host, and network.named_server exactly one of the type server; a host setting needs local_device, a server setting named_server, a secret setting permissions.secrets.",
     "A host setting's default is a name or an IPv4 or IPv6 address of a device on the person's network: never this computer, an address on the internet or one of Koona's.",
     "A role is used once: folder on a text setting of a send target (its default is a path on a reader, such as /Books); user on a text setting and password on a secret setting of an import source or a reading sync; a password needs a user.",
@@ -565,7 +625,7 @@
     "Every file the manifest names (entry, data) is in the package, and the package keeps its own limits and words (locales/en.json with a label for every action, exporter, importer and setting).",
     "The checked list takes a license only when it is exactly one of checked-licenses.json, with its text in LICENSE.md.",
     "On the checked list, a name does not read the same as the name of an add-on that comes with the app, or of another add-on on the list.",
-    "A manifest written for a later Koona Books is not wrong: one whose schema is above 1 or whose api is above 1, or whose min_app is above the app that reads it, is answered \"needs a newer Koona Books\". This schema is for API level 1 and refuses the first two."
+    "A manifest written for a later Koona Books is not wrong: one whose schema is above 1 or whose api is above 2, or whose min_app is above the app that reads it, is answered \"needs a newer Koona Books\". This schema is for API level 2 and refuses the first two."
   ],
   "$defs": {
     "version": {
@@ -581,6 +641,15 @@
       "uniqueItems": true,
       "items": {
         "enum": ["status", "progress", "finished_at"]
+      }
+    },
+    "carries_import": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 9,
+      "uniqueItems": true,
+      "items": {
+        "enum": ["status", "progress", "finished_at", "started_at", "favorite", "rating", "tags", "collections", "identifiers"]
       }
     },
     "entry_id": {
@@ -881,7 +950,7 @@
           }
         },
         "carries": {
-          "$ref": "#/$defs/carries"
+          "$ref": "#/$defs/carries_import"
         },
         "extensions": {
           "type": "array",

@@ -61,7 +61,13 @@ local function ask(query, variables)
     return "no reason given"
   end
   if r.status ~= 200 or not value or value.errors ~= nil or type(value.data) ~= "table" then
-    koona.log("warn", "hardcover refused a query (" .. tostring(r.status) .. "): " .. said():sub(1, 300))
+    local msg = said()
+    if #msg > 300 then
+      local at = 300
+      while at > 0 and msg:byte(at + 1) >= 128 and msg:byte(at + 1) < 192 do at = at - 1 end
+      msg = msg:sub(1, at)
+    end
+    koona.log("warn", "hardcover refused a query (" .. tostring(r.status) .. "): " .. msg)
     return nil, "refused"
   end
   return value.data

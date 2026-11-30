@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -116,7 +116,7 @@ describe("pack", () => {
   test("packs all real examples and generates valid catalog entries", () => {
     const examplesDir = join(repoRoot, "examples");
     const folders = readdirSync(examplesDir).sort();
-    expect(folders.length).toBe(10);
+    expect(folders.length).toBe(9);
     expect(folders).toContain("wikidata");
 
     for (const folder of folders) {
@@ -142,17 +142,37 @@ describe("pack", () => {
     }
   });
 
-  test("produces byte-identical SHA-256 to Rust packer for all 9 published 1.0.0 add-ons", () => {
+  test("matches every Rust contract vector in schema/contract-vectors.json", () => {
+    const raw = JSON.parse(
+      readFileSync(join(repoRoot, "schema", "contract-vectors.json"), "utf8"),
+    ) as {
+      vectors: Array<{
+        name: string;
+        manifest: Manifest;
+        may: string[];
+        tells: string[];
+        permissions: string;
+      }>;
+    };
+    expect(raw.vectors.length).toBeGreaterThanOrEqual(20);
+    for (const v of raw.vectors) {
+      expect(mayCodes(v.manifest)).toEqual(v.may);
+      expect(privacyCodes(v.manifest.privacy)).toEqual(v.tells);
+      expect(permissionsDigest(v.manifest)).toBe(v.permissions);
+    }
+  });
+
+  test("produces byte-identical SHA-256 to Rust packer for all 9 included add-ons", () => {
     const published: Record<string, string> = {
       "book-links": "13e40687e35e63e1c2914ef1f675852f094ac8316825fe693d0f575cd1cecea8",
       "book-list-csv": "f9eadf94815c59a63d13257f1d930b01a8eb1924f9dee127497c36cc0adce7b8",
       "citations": "f92401509cfe026ba89c3bafac5de6a65eb125e2ee5f4f0595a27ea4352ffd59",
       "crosspoint-wifi": "e2bd20c660bc1cda6fb9eda8f1520f46e9648bcb7b2d14e76065aedcf119f708",
-      "hardcover": "5649365a6bb649325ce93926053c3f1b56f4ac9f7ad287cf88869914aa510e01",
+      "hardcover": "30e51ebb40f9e933488b53522d1a3c9e086916c1698f89156c966681f9b5d0ed",
       "koreader-sync": "94876cd5d4e140bab62cb0a36955fa8f2298c6e3da7a651f0e27cba4407252b8",
-      "opds": "af15d2d53f485fd3366fe6f3cf7c1b1ffbf3af4bfc40dc67900bf64a2f962e43",
+      "opds": "7d7658420e439a347f94b48436c0b7a4b02e42316905fefb64b0c70a9d30f661",
       "openlibrary": "17113175376ba191f7c24826b2f099ac600338ebe3073a40690bd772a06f2022",
-      "xteink-card": "4d3f5bdf943075b462397f1366feaa9785e7d8878583d8573136316ec2aad9fd",
+      "wikidata": "bc06792495672c8d210d20910decba2570049e019014d7d3ef9f3bc82b34ef63",
     };
 
     for (const [folder, expectedSha256] of Object.entries(published)) {

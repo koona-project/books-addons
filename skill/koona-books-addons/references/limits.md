@@ -76,12 +76,13 @@ instead:
 | --- | --- | --- | --- |
 | Any other function | 50,000 | 1 MiB | 4 MiB |
 | A list exporter | 50,000 | 8 MiB | 9 MiB |
-| A list importer | 481,000 | 1 MiB | 28 MiB |
+| A list importer | 1,281,000 | 1 MiB | 28 MiB |
 <!-- /generated -->
 
-So a list importer may read a CSV file as long as a picked file may be, but `koona.json.decode` and
-`koona.xml.parse` take one text: a JSON or XML file longer than that raises `text_too_long`, and
-cannot be read whole.
+So a list importer may read a CSV file as long as a picked file may be, and at API level 2
+`koona.json.decode` inside a list importer uses the same picked-file text cap and import value caps
+so unpacked JSON exports over 1 MiB decode cleanly; `koona.xml.parse` and `koona.json.decode`
+everywhere else still take one text (`text_too_long` above that).
 
 When a value of yours is over a cap, the code says which: `too_deep`, `too_many_values`,
 `text_too_long`, `too_much_text`, `not_utf8`, `not_finite`, `cyclic`, `not_data`, `list_and_map`,

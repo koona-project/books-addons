@@ -545,11 +545,11 @@
           }
         ],
         "summary": {
-          "de": "Bücher aus einem Katalog hinzufügen, den du angibst",
-          "en": "Add books from a catalog you name",
-          "es": "Añade libros desde un catálogo que tú indiques"
+          "de": "Bücher und Comics aus einem OPDS-1- oder OPDS-2-Katalog hinzufügen",
+          "en": "Add books and comics from an OPDS 1 or OPDS 2 catalog",
+          "es": "Añade libros y cómics desde un catálogo OPDS 1 u OPDS 2"
         },
-        "version": "1.0.0",
+        "version": "1.1.0",
         "works_with": {
           "devices": [
             "Calibre",
@@ -557,9 +557,10 @@
             "Kavita",
             "Komga",
             "COPS",
+            "Standard Ebooks",
             "Project Gutenberg"
           ],
-          "needs": "A catalog that speaks OPDS 1"
+          "needs": "A catalog that speaks OPDS 1 or OPDS 2"
         }
       },
       "may": [

@@ -185,9 +185,9 @@ describe("pack", () => {
       "book-list-csv": "f9eadf94815c59a63d13257f1d930b01a8eb1924f9dee127497c36cc0adce7b8",
       "citations": "f92401509cfe026ba89c3bafac5de6a65eb125e2ee5f4f0595a27ea4352ffd59",
       "crosspoint-wifi": "e2bd20c660bc1cda6fb9eda8f1520f46e9648bcb7b2d14e76065aedcf119f708",
-      "hardcover": "5649365a6bb649325ce93926053c3f1b56f4ac9f7ad287cf88869914aa510e01",
+      "hardcover": "9dc6585bb4928c6ca092d6fd4d1de687fa1dabe55d9ff4052ce7601b6725705d",
       "koreader-sync": "94876cd5d4e140bab62cb0a36955fa8f2298c6e3da7a651f0e27cba4407252b8",
-      "opds": "af15d2d53f485fd3366fe6f3cf7c1b1ffbf3af4bfc40dc67900bf64a2f962e43",
+      "opds": "7d7658420e439a347f94b48436c0b7a4b02e42316905fefb64b0c70a9d30f661",
       "openlibrary": "17113175376ba191f7c24826b2f099ac600338ebe3073a40690bd772a06f2022",
     };
 

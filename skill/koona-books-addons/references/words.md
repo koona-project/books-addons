@@ -263,7 +263,7 @@ person sees when the add-on is `broken`, ran out of `limits` or was `denied` whi
 | --- | --- |
 | `bad_address` | This is not an address. Type it as the server shows it, such as 192.168.1.10:8080/opds |
 | `plain_http` | A catalog on the internet must use https |
-| `loopback` | Koona Books does not reach localhost. For a Calibre library on this computer, use Import from Calibre |
+| `loopback` | This address’s name points to this computer. To open a catalog on this computer, use localhost directly. |
 | `reserved` | Koona Books does not reach this address. Type the address of a catalog |
 | `private_address` | This name leads to an address that is not on the internet |
 | `not_on_your_network` | This address is not on your network |

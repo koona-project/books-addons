@@ -225,7 +225,8 @@ to their files. It reads XML with `koona.xml.parse`, which gives every name with
 <!-- generated:file ../examples/opds/opds.lua | function t.browse | =end -->
 ```lua
 function t.browse(ctx, ask)
-  return browse_at(ctx, ask.url or start_of(ctx))
+  local url = ask and ask.url
+  return browse_at(ctx, url or start_of(ctx), not url)
 end
 ```
 <!-- /generated -->

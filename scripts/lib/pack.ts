@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import permissionsData from "../../schema/permissions.json" with { type: "json" };
 import { zipFiles, type ZipEntry } from "./zip.ts";
 
 export const PACKAGE_EXTENSION = ".kbooksaddon";
@@ -580,18 +581,46 @@ export function packAddonDir(dir: string): PackedAddon {
   };
 }
 
-// ---- Plain-English catalog helpers (matching addme.dev/books/lib/words.mjs) ---------------------
+// ---- Plain-English catalog helpers (driven by schema/permissions.json from Koona Books) ---------
 
-export const KIND_LABELS: Record<string, string> = {
-  send_target: "Send target",
-  device_profiles: "Reader profiles",
-  import_source: "Import source",
-  reading_sync: "Reading sync",
-  book_info: "Book information",
-  book_action: "Book action",
-  list_export: "List exporter",
-  list_import: "List importer",
-};
+export const KIND_LABELS: Record<string, string> = permissionsData.kinds;
+
+const PERMISSION_LINES = permissionsData.lines;
+const REQUIRED_LINE_KEYS = [
+  "network_host",
+  "network_host_wildcard",
+  "network_local_device",
+  "network_named_server",
+  "secrets",
+  "sign_in",
+  "reading_state_sync",
+  "reading_state_tools_file",
+  "reading_state_tools",
+  "library_organize",
+  "input_file",
+  "book_query",
+  "book_details",
+  "links",
+  "no_network",
+] as const;
+for (const key of REQUIRED_LINE_KEYS) {
+  if (typeof PERMISSION_LINES[key] !== "string" || !PERMISSION_LINES[key]) {
+    throw new Error(`schema/permissions.json is missing required line template "${key}"`);
+  }
+}
+
+const SIGN_IN_META_PREFIXES = [
+  "sign_in.scope:",
+  "sign_in.authorize:",
+  "sign_in.issuer:",
+  "sign_in.client:",
+  "sign_in.token:",
+  "sign_in.revoke:",
+];
+
+function formatLine(template: string, vars: Record<string, string> = {}): string {
+  return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? "");
+}
 
 export function plainEnglishKinds(manifest: Manifest): string[] {
   const seen: string[] = [];
@@ -602,114 +631,13 @@ export function plainEnglishKinds(manifest: Manifest): string[] {
   return seen;
 }
 
-function hostOf(address: string): string {
-  try {
-    return new URL(address).host;
-  } catch {
-    return address;
-  }
-}
-
-const PERMISSION_KEYS = [
-  "network",
-  "secrets",
-  "sign_in",
-  "reading_state",
-  "library_organize",
-  "input_file",
-  "book_query",
-  "book_details",
-  "links",
-] as const;
-
-function ownPermission(table: Record<string, unknown>, key: string): unknown {
-  return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
-}
-
 export function plainEnglishPermissions(manifest: Manifest): string[] {
-  const asked =
-    manifest.permissions && typeof manifest.permissions === "object"
-      ? (manifest.permissions as Record<string, unknown>)
-      : {};
-  const tools = manifest.category === "tools";
-  const inputFiles = ownPermission(asked, "input_file");
-  const hasInputFile = Array.isArray(inputFiles) && inputFiles.length > 0;
-  const keys = [
-    ...PERMISSION_KEYS.filter((k) => ownPermission(asked, k) !== undefined),
-    ...Object.keys(asked).filter((k) => !(PERMISSION_KEYS as readonly string[]).includes(k)),
-  ];
-
-  const lines: string[] = [];
-  let usesNetwork = false;
-
-  for (const key of keys) {
-    const value = ownPermission(asked, key);
-    if (value === false || value === null || value === undefined) continue;
-    if (key === "network") {
-      const net = value as NonNullable<ManifestPermissions["network"]>;
-      const hosts = (Array.isArray(net.hosts) ? net.hosts : []).map((host) =>
-        host.startsWith("*.") ? `any site whose name ends in ${host.slice(1)}` : host,
-      );
-      if (hosts.length > 0) {
-        usesNetwork = true;
-        lines.push(`Reaches ${hosts.join(", ")} on the internet`);
-      }
-      if (net.local_device) {
-        usesNetwork = true;
-        lines.push("Reaches one device on your network, at the address you give");
-      }
-      if (net.named_server) {
-        usesNetwork = true;
-        lines.push("Reaches one server whose address you type");
-      }
-    } else if (key === "secrets") {
-      lines.push("Reads the password you type into its form");
-    } else if (key === "sign_in") {
-      const signIn = value as ManifestSignIn;
-      lines.push(
-        `Signs you in at ${hostOf(signIn.authorize ?? signIn.issuer ?? "its service")}, in your browser, and then acts in your account there`,
-      );
-    } else if (key === "reading_state") {
-      if (tools) {
-        lines.push(
-          hasInputFile
-            ? "Changes the reading status of your books from a file you pick, after you confirm"
-            : "Sees the reading status and dates of the books you choose",
-        );
-      } else {
-        lines.push("Sees the reading state of the books you sync");
-      }
-    } else if (key === "library_organize") {
-      lines.push(
-        "Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
-      );
-    } else if (key === "input_file") {
-      if (hasInputFile) {
-        lines.push(`Reads one file you pick (${(inputFiles as string[]).join(", ")})`);
-      }
-    } else if (key === "book_query") {
-      lines.push("Sees the title, authors and ISBN of the books you look up");
-    } else if (key === "book_details") {
-      lines.push("Sees the details of the books you choose");
-    } else if (key === "links") {
-      const links = value as { hosts?: string[] };
-      lines.push(
-        `Opens pages at ${(Array.isArray(links.hosts) ? links.hosts : []).join(", ")} with the title, author and ISBN of the book you choose`,
-      );
-    } else {
-      lines.push(key);
-    }
-  }
-
-  if (!usesNetwork) {
-    lines.push("Does not use the network");
-  }
-  return lines;
+  return plainEnglishPermissionsFromCodes(mayCodes(manifest), manifest.category);
 }
 
 /**
- * Generates plain-English permission lines from index codes (`may`) when a live checked add-on
- * wasn't re-cloned during an incremental publish run.
+ * Generates plain-English permission lines from index codes (`may`) using `schema/permissions.json`
+ * (generated from Koona Books' English locale).
  */
 export function plainEnglishPermissionsFromCodes(may: readonly string[], category: string): string[] {
   const hosts: string[] = [];
@@ -728,7 +656,11 @@ export function plainEnglishPermissionsFromCodes(may: readonly string[], categor
     if (code.startsWith("provides.")) continue;
     if (code.startsWith("network.host:")) {
       const h = code.slice("network.host:".length);
-      hosts.push(h.startsWith("*.") ? `any site whose name ends in ${h.slice(1)}` : h);
+      hosts.push(
+        h.startsWith("*.")
+          ? formatLine(PERMISSION_LINES.network_host_wildcard, { suffix: h.slice(1) })
+          : h,
+      );
     } else if (code.startsWith("network.local_device:")) {
       localDevice = true;
     } else if (code === "network.named_server") {
@@ -749,43 +681,47 @@ export function plainEnglishPermissionsFromCodes(may: readonly string[], categor
       links.push(code.slice("links:".length));
     } else if (code.startsWith("sign_in:")) {
       signInHost = code.slice("sign_in:".length);
+    } else if (SIGN_IN_META_PREFIXES.some((prefix) => code.startsWith(prefix))) {
+      continue;
+    } else {
+      throw new Error(
+        `Unknown permission code "${code}" in plainEnglishPermissionsFromCodes — update scripts/lib/pack.ts and schema/permissions.json`,
+      );
     }
   }
 
   const lines: string[] = [];
-  if (hosts.length > 0) lines.push(`Reaches ${hosts.join(", ")} on the internet`);
-  if (localDevice) lines.push("Reaches one device on your network, at the address you give");
-  if (namedServer) lines.push("Reaches one server whose address you type");
-  if (secrets) lines.push("Reads the password you type into its form");
+  if (hosts.length > 0) lines.push(formatLine(PERMISSION_LINES.network_host, { hosts: hosts.join(", ") }));
+  if (localDevice) lines.push(PERMISSION_LINES.network_local_device);
+  if (namedServer) lines.push(PERMISSION_LINES.network_named_server);
+  if (secrets) lines.push(PERMISSION_LINES.secrets);
   if (signInHost) {
-    lines.push(`Signs you in at ${signInHost}, in your browser, and then acts in your account there`);
+    lines.push(formatLine(PERMISSION_LINES.sign_in, { host: signInHost }));
   }
   if (readingState) {
     if (category === "tools") {
       lines.push(
         inputFiles.length > 0
-          ? "Changes the reading status of your books from a file you pick, after you confirm"
-          : "Sees the reading status and dates of the books you choose",
+          ? PERMISSION_LINES.reading_state_tools_file
+          : PERMISSION_LINES.reading_state_tools,
       );
     } else {
-      lines.push("Sees the reading state of the books you sync");
+      lines.push(PERMISSION_LINES.reading_state_sync);
     }
   }
   if (libraryOrganize) {
-    lines.push(
-      "Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
-    );
+    lines.push(PERMISSION_LINES.library_organize);
   }
   if (inputFiles.length > 0) {
-    lines.push(`Reads one file you pick (${inputFiles.join(", ")})`);
+    lines.push(formatLine(PERMISSION_LINES.input_file, { kinds: inputFiles.join(", ") }));
   }
-  if (bookQuery) lines.push("Sees the title, authors and ISBN of the books you look up");
-  if (bookDetails) lines.push("Sees the details of the books you choose");
+  if (bookQuery) lines.push(PERMISSION_LINES.book_query);
+  if (bookDetails) lines.push(PERMISSION_LINES.book_details);
   if (links.length > 0) {
-    lines.push(`Opens pages at ${links.join(", ")} with the title, author and ISBN of the book you choose`);
+    lines.push(formatLine(PERMISSION_LINES.links, { hosts: links.join(", ") }));
   }
   if (hosts.length === 0 && !localDevice && !namedServer) {
-    lines.push("Does not use the network");
+    lines.push(PERMISSION_LINES.no_network);
   }
   return lines;
 }

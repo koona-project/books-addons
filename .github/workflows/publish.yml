@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "examples/**"
+      - "external/**"
       - "registry/**"
       - "withdrawn.json"
   workflow_dispatch:
@@ -39,6 +40,8 @@ jobs:
     environment: publish
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: oven-sh/setup-bun@v2
         with:

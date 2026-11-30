@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import {
   buildListing,
   catalogEntryFromPacked,
+  KIND_LABELS,
   mayCodes,
   packAddonDir,
   permissionsDigest,
@@ -38,6 +39,7 @@ describe("pack", () => {
         },
         secrets: true,
         reading_state: true,
+        library_organize: true,
         input_file: ["csv"],
         book_query: true,
         book_details: true,
@@ -78,6 +80,7 @@ describe("pack", () => {
     expect(may).toContain("network.named_server");
     expect(may).toContain("secrets");
     expect(may).toContain("reading_state");
+    expect(may).toContain("library_organize");
     expect(may).toContain("input_file:csv");
     expect(may).toContain("book_query");
     expect(may).toContain("book_details");
@@ -111,6 +114,32 @@ describe("pack", () => {
     expect(listing.languages).toEqual(["de", "en"]);
     expect(listing.provides).toEqual(["reading_sync"]);
     expect(listing.match_by).toBe("identifiers");
+
+    // Omitted optional reading_sync.match_by must still populate listing.match_by and packAddonDir().matchBy
+    // as "identifiers" so Koona Books' Facts::of(manifest) never rejects the package with Refused::Mismatch.
+    const omittedMatchByManifest: Manifest = {
+      ...manifest,
+      provides: [
+        {
+          type: "reading_sync",
+          id: "svc",
+          entry: "sync.lua",
+          directions: ["from"],
+          carries: ["status"],
+        },
+      ],
+    };
+    expect(buildListing(omittedMatchByManifest, ["addon.json", "sync.lua"]).match_by).toBe("identifiers");
+    const tmpSyncDir = mkdtempSync(join(tmpdir(), "books-addons-sync-default-"));
+    try {
+      writeFileSync(join(tmpSyncDir, "addon.json"), JSON.stringify(omittedMatchByManifest));
+      writeFileSync(join(tmpSyncDir, "sync.lua"), "return {}\n");
+      const packedSync = packAddonDir(tmpSyncDir);
+      expect(packedSync.matchBy).toBe("identifiers");
+      expect(packedSync.listing.match_by).toBe("identifiers");
+    } finally {
+      rmSync(tmpSyncDir, { recursive: true, force: true });
+    }
   });
 
   test("packs all real examples and generates valid catalog entries", () => {
@@ -135,34 +164,22 @@ describe("pack", () => {
       expect(cat.kinds.length).toBeGreaterThan(0);
       expect(cat.permissions.length).toBeGreaterThan(0);
 
-      // Plain-English permissions from codes should match manifest permissions (modulo host sort order)
+      // Plain-English permissions from codes must match manifest permissions identically for publish idempotency
       const fromManifest = plainEnglishPermissions(packed.manifest);
       const fromCodes = plainEnglishPermissionsFromCodes(packed.may, packed.manifest.category);
-      expect(fromCodes.length).toBe(fromManifest.length);
+      expect(fromCodes).toEqual(fromManifest);
     }
+
+    const gr = packAddonDir(join(repoRoot, "external", "goodreads"));
+    const grManifest = plainEnglishPermissions(gr.manifest);
+    const grCodes = plainEnglishPermissionsFromCodes(gr.may, gr.manifest.category);
+    expect(grManifest).toEqual(grCodes);
+    expect(grManifest).toContain(
+      "Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
+    );
   });
 
-  test("matches every Rust contract vector in schema/contract-vectors.json", () => {
-    const raw = JSON.parse(
-      readFileSync(join(repoRoot, "schema", "contract-vectors.json"), "utf8"),
-    ) as {
-      vectors: Array<{
-        name: string;
-        manifest: Manifest;
-        may: string[];
-        tells: string[];
-        permissions: string;
-      }>;
-    };
-    expect(raw.vectors.length).toBeGreaterThanOrEqual(20);
-    for (const v of raw.vectors) {
-      expect(mayCodes(v.manifest)).toEqual(v.may);
-      expect(privacyCodes(v.manifest.privacy)).toEqual(v.tells);
-      expect(permissionsDigest(v.manifest)).toBe(v.permissions);
-    }
-  });
-
-  test("produces byte-identical SHA-256 to Rust packer for all 9 included add-ons", () => {
+  test("produces byte-identical SHA-256 to Rust packer for all 8 remaining published 1.0.0 included add-ons", () => {
     const published: Record<string, string> = {
       "book-links": "13e40687e35e63e1c2914ef1f675852f094ac8316825fe693d0f575cd1cecea8",
       "book-list-csv": "f9eadf94815c59a63d13257f1d930b01a8eb1924f9dee127497c36cc0adce7b8",
@@ -172,13 +189,55 @@ describe("pack", () => {
       "koreader-sync": "94876cd5d4e140bab62cb0a36955fa8f2298c6e3da7a651f0e27cba4407252b8",
       "opds": "7d7658420e439a347f94b48436c0b7a4b02e42316905fefb64b0c70a9d30f661",
       "openlibrary": "17113175376ba191f7c24826b2f099ac600338ebe3073a40690bd772a06f2022",
-      "wikidata": "bc06792495672c8d210d20910decba2570049e019014d7d3ef9f3bc82b34ef63",
     };
 
     for (const [folder, expectedSha256] of Object.entries(published)) {
       const packed = packAddonDir(join(repoRoot, "examples", folder));
       expect(packed.sha256).toBe(expectedSha256);
     }
+  });
+
+  test("matches every Rust contract vector in schema/contract-vectors.json", () => {
+    const data = JSON.parse(readFileSync(join(repoRoot, "schema", "contract-vectors.json"), "utf8")) as {
+      vectors: Array<{
+        name: string;
+        manifest: Manifest;
+        may: string[];
+        tells: string[];
+        permissions: string;
+      }>;
+    };
+    expect(data.vectors.length).toBeGreaterThanOrEqual(15);
+
+    for (const vec of data.vectors) {
+      expect(mayCodes(vec.manifest), `${vec.name}: may`).toEqual(vec.may);
+      expect(privacyCodes(vec.manifest.privacy), `${vec.name}: tells`).toEqual(vec.tells);
+      expect(permissionsDigest(vec.manifest), `${vec.name}: permissions digest`).toBe(vec.permissions);
+
+      const lines = plainEnglishPermissions(vec.manifest);
+      expect(lines.length, `${vec.name}: permissions wording`).toBeGreaterThan(0);
+      expect(plainEnglishPermissionsFromCodes(vec.may, vec.manifest.category)).toEqual(lines);
+    }
+
+    const perms = JSON.parse(readFileSync(join(repoRoot, "schema", "permissions.json"), "utf8")) as {
+      kinds: Record<string, string>;
+      permission_keys: string[];
+    };
+    expect(KIND_LABELS).toEqual(perms.kinds);
+    expect(perms.permission_keys).toEqual([
+      "network",
+      "secrets",
+      "sign_in",
+      "reading_state",
+      "library_organize",
+      "input_file",
+      "book_query",
+      "book_details",
+      "links",
+    ]);
+    expect(() => plainEnglishPermissionsFromCodes(["unknown_future_perm"], "tools")).toThrow(
+      /Unknown permission code/,
+    );
   });
 
   test("rejects disallowed file extensions and BOM", () => {

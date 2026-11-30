@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -17,6 +17,16 @@ import {
 
 const repoRoot = resolve(import.meta.dir, "../..");
 const EXAMPLE_COUNT = readdirSync(join(repoRoot, "examples")).length;
+
+/** Copies `examples/`, `schema/`, and `withdrawn.json` with an empty `registry/` so unit tests stay offline. */
+function makeExamplesRepo(tmp: string): string {
+  const dir = join(tmp, "examples-repo");
+  mkdirSync(join(dir, "registry"), { recursive: true });
+  cpSync(join(repoRoot, "examples"), join(dir, "examples"), { recursive: true });
+  cpSync(join(repoRoot, "schema"), join(dir, "schema"), { recursive: true });
+  cpSync(join(repoRoot, "withdrawn.json"), join(dir, "withdrawn.json"));
+  return dir;
+}
 
 function makeTestKeyPair() {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -75,9 +85,10 @@ function createMockR2() {
 }
 
 describe("publish", () => {
-  test("fresh bucket publishes all 11 examples, skips unchanged on second run, refuses mutation", async () => {
+  test("fresh bucket publishes all examples, skips unchanged on second run, refuses mutation", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "books-addons-pub-test-"));
     try {
+      const examplesRepo = makeExamplesRepo(tmp);
       const { privatePem, rawPubB64 } = makeTestKeyPair();
       const keysPath = join(tmp, "addons-keys.json");
       writeFileSync(keysPath, JSON.stringify({ keys: [rawPubB64] }));
@@ -87,7 +98,7 @@ describe("publish", () => {
 
       // 1. First publish to fresh bucket
       const res1 = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         baseUrl: "https://addons.test/books/v1/",
         signingKeyPem: privatePem,
         keysFilePath: keysPath,
@@ -137,7 +148,7 @@ describe("publish", () => {
       const writesBefore = mock.writes.length;
       const logs2: string[] = [];
       const res2 = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         baseUrl: "https://addons.test/books/v1/",
         signingKeyPem: privatePem,
         keysFilePath: keysPath,
@@ -162,7 +173,7 @@ describe("publish", () => {
 
       await expect(
         runPublish({
-          repoRoot,
+          repoRoot: examplesRepo,
           baseUrl: "https://addons.test/books/v1/",
           signingKeyPem: privatePem,
           keysFilePath: keysPath,
@@ -179,6 +190,7 @@ describe("publish", () => {
   test("aborts before uploading anything when signing key does not match addons-keys.json", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "books-addons-badkey-"));
     try {
+      const examplesRepo = makeExamplesRepo(tmp);
       const k1 = makeTestKeyPair();
       const k2 = makeTestKeyPair();
       const keysPath = join(tmp, "addons-keys.json");
@@ -187,7 +199,7 @@ describe("publish", () => {
       const mock = createMockR2();
       await expect(
         runPublish({
-          repoRoot,
+          repoRoot: examplesRepo,
           baseUrl: "https://addons.test/books/v1/",
           signingKeyPem: k1.privatePem,
           keysFilePath: keysPath,
@@ -205,13 +217,14 @@ describe("publish", () => {
   test("supports --dry-run and --out local folder mode", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "books-addons-out-"));
     try {
+      const examplesRepo = makeExamplesRepo(tmp);
       const { privatePem, rawPubB64 } = makeTestKeyPair();
       const keysPath = join(tmp, "addons-keys.json");
       writeFileSync(keysPath, JSON.stringify({ keys: [rawPubB64] }));
 
       const outDir = join(tmp, "dist");
       const res = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         outDir,
         signingKeyPem: privatePem,
         keysFilePath: keysPath,
@@ -230,7 +243,7 @@ describe("publish", () => {
       // Dry-run touches nothing
       const mock = createMockR2();
       const dryRes = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         baseUrl: "https://addons.test/books/v1/",
         dryRun: true,
         signingKeyPem: privatePem,
@@ -278,6 +291,7 @@ describe("publish", () => {
           summary: { en: "Copy book citations as Markdown" },
           category: "tools",
           author: { name: "Jane Doe", url: "https://janedoe.dev" },
+          source: "https://janedoe.dev",
           license: "MIT",
           permissions: { book_details: true },
           privacy: { sends: [], collects: [] },
@@ -329,8 +343,9 @@ describe("publish", () => {
       expect(idx.addons[0].versions[0].author).toBe("Jane Doe");
       const cat = JSON.parse(res1.catalogJson);
       expect(cat.addons[0].group).toBe("checked");
+      expect(cat.addons[0].source).toBe("https://janedoe.dev/");
 
-      // Second run: unchanged -> MUST NOT re-clone!
+      // Second run: unchanged -> MUST NOT re-clone or spuriously republish normalized source URL!
       const res2 = await runPublish({
         repoRoot: fakeRepo,
         baseUrl: "https://addons.test/books/v1/",
@@ -343,6 +358,54 @@ describe("publish", () => {
       });
       expect(res2.changed).toBe(false);
       expect(cloneCalls).toBe(1);
+
+      // Maintenance patch (publishing 0.9.1 when 1.0.0 is already live) keeps 1.0.0 in catalog.json
+      writeFileSync(
+        join(addonSrc, "addon.json"),
+        JSON.stringify({
+          schema: 1,
+          id: "dev.janedoe.notes",
+          version: "0.9.1",
+          api: 1,
+          min_app: "1.0.0",
+          name: { en: "Old Shelf Notes" },
+          summary: { en: "Older maintenance release" },
+          category: "tools",
+          author: { name: "Jane Doe", url: "https://janedoe.dev" },
+          source: "https://janedoe.dev",
+          license: "MIT",
+          permissions: { book_details: true },
+          privacy: { sends: [], collects: [] },
+          provides: [{ type: "book_action", id: "copy_note", entry: "notes.lua", gives: "text" }],
+        }),
+      );
+      writeFileSync(
+        join(fakeRepo, "registry", "dev.janedoe.notes.json"),
+        JSON.stringify({
+          id: "dev.janedoe.notes",
+          version: "0.9.1",
+          repository: "https://github.com/janedoe/notes",
+          folder: "",
+          commit: "fedcba9876543210fedcba9876543210fedcba98",
+          license: "MIT",
+        }),
+      );
+      const res3 = await runPublish({
+        repoRoot: fakeRepo,
+        baseUrl: "https://addons.test/books/v1/",
+        signingKeyPem: privatePem,
+        keysFilePath: keysPath,
+        s3: mock.s3,
+        fetchFn: mock.fetchFn,
+        cloneFn,
+        now: new Date("2026-11-29T10:00:00Z"),
+        log: () => {},
+      });
+      expect(res3.changed).toBe(true);
+      expect(res3.uploadedPackages).toEqual(["dev.janedoe.notes-0.9.1.kbooksaddon"]);
+      const cat3 = JSON.parse(res3.catalogJson);
+      expect(cat3.addons[0].version).toBe("1.0.0");
+      expect(cat3.addons[0].name).toBe("Shelf Notes");
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -351,6 +414,7 @@ describe("publish", () => {
   test("supports pre-DNS cutover with separate --live-url (VPS) and --verify-url (R2)", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "books-addons-cutover-"));
     try {
+      const examplesRepo = makeExamplesRepo(tmp);
       const { privatePem, rawPubB64 } = makeTestKeyPair();
       const keysPath = join(tmp, "addons-keys.json");
       writeFileSync(keysPath, JSON.stringify({ keys: [rawPubB64] }));
@@ -362,7 +426,7 @@ describe("publish", () => {
       // First pack locally to get exact hash for book-links
       const initialOut = join(tmp, "init");
       const initRes = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         outDir: initialOut,
         signingKeyPem: privatePem,
         keysFilePath: keysPath,
@@ -392,7 +456,7 @@ describe("publish", () => {
       };
 
       const res = await runPublish({
-        repoRoot,
+        repoRoot: examplesRepo,
         liveUrl: "https://vps.test/books/v1/",
         verifyUrl: "https://r2.test/books/v1/",
         signingKeyPem: privatePem,
@@ -475,5 +539,82 @@ describe("publish", () => {
       }),
     ).rejects.toThrow(/HTTP 503/);
     expect(failAttempts).toBe(3);
+  });
+
+  test("publishes external/* add-ons directly as checked, stays idempotent, and rejects duplicate registry ids", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "books-addons-ext-pub-"));
+    try {
+      const fakeRepo = makeExamplesRepo(tmp);
+      cpSync(join(repoRoot, "external"), join(fakeRepo, "external"), { recursive: true });
+      const { privatePem, rawPubB64 } = makeTestKeyPair();
+      const keysPath = join(tmp, "addons-keys.json");
+      writeFileSync(keysPath, JSON.stringify({ keys: [rawPubB64] }));
+
+      const mock = createMockR2();
+      const res1 = await runPublish({
+        repoRoot: fakeRepo,
+        baseUrl: "https://addons.test/books/v1/",
+        signingKeyPem: privatePem,
+        keysFilePath: keysPath,
+        s3: mock.s3,
+        fetchFn: mock.fetchFn,
+        now: new Date("2026-11-28T20:00:00Z"),
+        log: () => {},
+      });
+
+      expect(res1.changed).toBe(true);
+      expect(res1.uploadedPackages).toContain("dev.addme.goodreads-1.0.0.kbooksaddon");
+      expect(res1.uploadedPackages).toContain("dev.addme.xteink-card-1.0.0.kbooksaddon");
+
+      const idx = JSON.parse(res1.indexJson);
+      const gr = idx.addons.find((a: any) => a.id === "dev.addme.goodreads");
+      const xt = idx.addons.find((a: any) => a.id === "dev.addme.xteink-card");
+      expect(gr?.listing?.name?.en).toBe("Goodreads");
+      expect(gr?.versions?.[0]?.may).toContain("library_organize");
+      expect(xt?.listing?.name?.en).toBe("Xteink memory card");
+
+      const cat = JSON.parse(res1.catalogJson);
+      expect(cat.addons.find((a: any) => a.id === "dev.addme.goodreads")?.group).toBe("checked");
+      expect(cat.addons.find((a: any) => a.id === "dev.addme.xteink-card")?.group).toBe("checked");
+
+      // Second run is a no-op
+      const res2 = await runPublish({
+        repoRoot: fakeRepo,
+        baseUrl: "https://addons.test/books/v1/",
+        signingKeyPem: privatePem,
+        keysFilePath: keysPath,
+        s3: mock.s3,
+        fetchFn: mock.fetchFn,
+        now: new Date("2026-11-28T21:00:00Z"),
+        log: () => {},
+      });
+      expect(res2.changed).toBe(false);
+
+      // Duplicate ID in registry/ alongside external/ must fail
+      writeFileSync(
+        join(fakeRepo, "registry", "dev.addme.goodreads.json"),
+        JSON.stringify({
+          id: "dev.addme.goodreads",
+          version: "1.0.0",
+          repository: "https://github.com/koona-project/books-addons",
+          folder: "external/goodreads",
+          commit: "0123456789abcdef0123456789abcdef01234567",
+          license: "MIT",
+        }),
+      );
+      await expect(
+        runPublish({
+          repoRoot: fakeRepo,
+          baseUrl: "https://addons.test/books/v1/",
+          signingKeyPem: privatePem,
+          keysFilePath: keysPath,
+          s3: mock.s3,
+          fetchFn: mock.fetchFn,
+          log: () => {},
+        }),
+      ).rejects.toThrow(/Duplicate add-on id "dev\.addme\.goodreads"/);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

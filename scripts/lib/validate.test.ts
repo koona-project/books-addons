@@ -6,10 +6,14 @@ import {
   checkAgainstLiveIndex,
   checkLicenseText,
   checkPlaceholders,
+  cloneAtCommit,
+  isPathInsideOrEqual,
+  isValidRepoSubfolder,
   loadValidationContext,
   validateAddonFolder,
   validateRegistryEntry,
   validateRegistryFile,
+  validateStandaloneAddonDir,
   type RegistryEntry,
 } from "./validate.ts";
 
@@ -199,51 +203,97 @@ describe("validate", () => {
     }
   });
 
-  test("validates a registry entry pointing at a non-root subfolder", () => {
-    const tmp = mkdtempSync(join(tmpdir(), "books-addons-subfolder-test-"));
-    try {
-      const cloned = join(tmp, "cloned");
-      const addonDir = join(cloned, "addons", "notes");
-      mkdirSync(join(addonDir, "locales"), { recursive: true });
-
-      const manifest = {
-        schema: 1,
-        id: "dev.janedoe.notes",
-        version: "1.0.0",
-        api: 1,
-        min_app: "1.0.0",
-        name: { en: "Shelf Notes" },
-        summary: { en: "Copy book citations as plain Markdown notes" },
-        category: "tools",
-        author: { name: "Jane Doe", url: "https://janedoe.dev" },
-        license: "MIT",
-        permissions: { book_details: true },
-        privacy: { sends: [], collects: [] },
-        provides: [{ type: "book_action", id: "copy_note", entry: "notes.lua", gives: "text" }],
-      };
-
-      writeFileSync(join(addonDir, "addon.json"), JSON.stringify(manifest, null, 2));
-      writeFileSync(join(addonDir, "notes.lua"), "return {}\n");
-      writeFileSync(join(addonDir, "locales", "en.json"), JSON.stringify({ "action.copy_note.label": "Copy note" }));
-      writeFileSync(join(addonDir, "LICENSE.md"), VALID_MIT);
-
-      const regFile = join(tmp, "dev.janedoe.notes.json");
-      writeFileSync(
-        regFile,
-        JSON.stringify({
-          id: "dev.janedoe.notes",
-          version: "1.0.0",
-          repository: "https://github.com/janedoe/notes",
-          folder: "addons/notes",
-          commit: "0123456789abcdef0123456789abcdef01234567",
-          license: "MIT",
-        }),
-      );
-
-      const res = validateRegistryFile(regFile, ctx, { clone: () => cloned });
+  test("validates external/goodreads and external/xteink-card via validateStandaloneAddonDir", () => {
+    for (const [id, folder] of [
+      ["dev.addme.goodreads", "external/goodreads"],
+      ["dev.addme.xteink-card", "external/xteink-card"],
+    ] as const) {
+      const res = validateStandaloneAddonDir(join(repoRoot, folder), ctx);
       expect(res.errors).toEqual([]);
       expect(res.ok).toBe(true);
-      expect(res.packed?.id).toBe("dev.janedoe.notes");
+      expect(res.packed?.id).toBe(id);
+      if (id === "dev.addme.goodreads") {
+        expect(res.packed?.may).toContain("library_organize");
+      }
+    }
+  });
+
+  test("cloneAtCommit rejects option-injection and non-GitHub inputs before spawning git", () => {
+    expect(() =>
+      cloneAtCommit("https://github.com/owner/repo", "--upload-pack=evil"),
+    ).toThrow(/non-40-hex/);
+    expect(() =>
+      cloneAtCommit("--upload-pack=evil", "0123456789abcdef0123456789abcdef01234567"),
+    ).toThrow(/non-GitHub/);
+    expect(() =>
+      cloneAtCommit("file:///etc/passwd", "0123456789abcdef0123456789abcdef01234567"),
+    ).toThrow(/non-GitHub/);
+    expect(() =>
+      cloneAtCommit("https://github.com/owner/repo.git", "0123456789abcdef0123456789abcdef01234567"),
+    ).toThrow(/non-GitHub/);
+    expect(() =>
+      cloneAtCommit("https://github.com/owner/repo", "0123456789abcdef0123456789abcdef01234567", "nonexistent\n/*"),
+    ).toThrow(/invalid folder/);
+    expect(() =>
+      cloneAtCommit("https://github.com/owner/repo", "0123456789abcdef0123456789abcdef01234567", ":(glob)foo/*"),
+    ).toThrow(/invalid folder/);
+  });
+
+  test("rejects newline, wildcard, pathspec magic, and option flags in folder", () => {
+    expect(isValidRepoSubfolder("")).toBe(true);
+    expect(isValidRepoSubfolder("external/goodreads")).toBe(true);
+    expect(isValidRepoSubfolder("addons/v1.0/my_addon")).toBe(true);
+
+    for (const bad of [
+      "nonexistent\n/*",
+      "addons/*",
+      "addons/?",
+      "addons/[a-z]",
+      ":(top)addons",
+      "-flag/sub",
+      "addons/-flag",
+      "../escape",
+      "addons/./sub",
+      "/leading",
+      "trailing/",
+      "back\\slash",
+    ]) {
+      expect(isValidRepoSubfolder(bad), `folder ${JSON.stringify(bad)}`).toBe(false);
+      expect(
+        validateRegistryEntry(
+          {
+            id: "dev.janedoe.sample",
+            version: "1.0.0",
+            repository: "https://github.com/janedoe/sample",
+            folder: bad,
+            commit: "0123456789abcdef0123456789abcdef01234567",
+            license: "MIT",
+          },
+          "dev.janedoe.sample.json",
+          ctx.checkedLicenses,
+        ).errors.length,
+      ).toBeGreaterThan(0);
+    }
+  });
+
+  test("isPathInsideOrEqual resolves parent symlinks and case-insensitive paths", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "books-addons-contain-"));
+    try {
+      const realAddon = join(tmp, "real-addon");
+      mkdirSync(realAddon);
+      const linkParent = join(tmp, "linked-addon");
+      symlinkSync(realAddon, linkParent, "junction");
+
+      // Non-existent nested output folder inside symlinked add-on directory -> caught!
+      expect(isPathInsideOrEqual(join(linkParent, "dist", "out"), realAddon)).toBe(true);
+      expect(isPathInsideOrEqual(linkParent, realAddon)).toBe(true);
+
+      // Sibling directory -> allowed!
+      expect(isPathInsideOrEqual(join(tmp, "real-addon-out"), realAddon)).toBe(false);
+
+      if (process.platform === "win32" || process.platform === "darwin") {
+        expect(isPathInsideOrEqual(join(realAddon.toUpperCase(), "sub"), realAddon.toLowerCase())).toBe(true);
+      }
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

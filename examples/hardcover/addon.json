@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "app.koona.hardcover",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api": 1,
   "min_app": "0.1.0",
   "name": { "en": "Hardcover", "es": "Hardcover", "de": "Hardcover" },

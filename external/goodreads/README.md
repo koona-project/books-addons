@@ -4,7 +4,7 @@ Import your Goodreads library export (`goodreads_library_export.csv`) or unpacke
 
 ## What it does
 
-- **Goodreads CSV import:** reads reading status (`read`, `currently-reading`, `to-read`, `dnf`), date read, star ratings, favorites, custom bookshelves (as collections or tags), and Goodreads Book IDs.
+- **Goodreads CSV import:** reads reading status (`read`, `currently-reading`, `to-read`, `dnf`), date read, star ratings, favorites, custom bookshelves (as shelves or tags), and Goodreads Book IDs.
 - **Goodreads GDPR reviews import:** reads unpacked `review.json` files with reading status, dates started and read, ratings, and favorites. Field mapping (`book`, `read_status`, `read_at`, `started_at`, `shelves`, `rating`) is best-effort and has not yet been verified against a live Goodreads GDPR export archive.
 - **Goodreads CSV export:** writes a Goodreads-compatible CSV of your books.
 - **Find on Goodreads:** opens the book's Goodreads page by its Goodreads ID, or searches by ISBN or title and author.

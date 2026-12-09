@@ -141,7 +141,7 @@ every privacy line, none folded away. These are the lines:
 | `reading_state` | A reading sync that matches books by their file | See how far you are in the books you sync, each known by a fingerprint of its file |
 | `reading_state` | Tools that read a file | Changes the reading status of your books from that file, after you confirm |
 | `reading_state` | Tools that read no file | Sees the reading status and dates of the books you choose |
-| `library_organize` |  | Adds books to collections, tags, favorites, ratings and identifiers from that file, after you confirm |
+| `library_organize` |  | Adds books to shelves, tags, favorites, ratings and identifiers from that file, after you confirm |
 | `input_file:csv` | Tools: one line for all its kinds of file | Reads one file you pick `csv` `tsv` |
 | `input_file:csv` | Any other add-on | Read one file you pick |
 | `book_query` | Book information | Sees the title, authors and ISBN of the books you look up |

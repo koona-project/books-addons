@@ -38,7 +38,7 @@
     "reading_state_sync": "Sees the reading state of the books you sync",
     "reading_state_tools_file": "Changes the reading status of your books from a file you pick, after you confirm",
     "reading_state_tools": "Sees the reading status and dates of the books you choose",
-    "library_organize": "Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
+    "library_organize": "Adds books to shelves, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
     "input_file": "Reads one file you pick ({{kinds}})",
     "book_query": "Sees the title, authors and ISBN of the books you look up",
     "book_details": "Sees the details of the books you choose",

@@ -361,7 +361,7 @@
           "en": "Your reading, in step with your Hardcover shelf",
           "es": "Tu lectura, al día con tu estantería de Hardcover"
         },
-        "version": "1.0.0"
+        "version": "1.0.1"
       },
       "may": [
         "network.host:api.hardcover.app",

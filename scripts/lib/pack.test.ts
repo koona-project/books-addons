@@ -175,7 +175,7 @@ describe("pack", () => {
     const grCodes = plainEnglishPermissionsFromCodes(gr.may, gr.manifest.category);
     expect(grManifest).toEqual(grCodes);
     expect(grManifest).toContain(
-      "Adds books to collections, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
+      "Adds books to shelves, tags, favorites, ratings and identifiers from a file you pick, after you confirm",
     );
   });
 

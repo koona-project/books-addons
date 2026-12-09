@@ -563,7 +563,7 @@ describe("publish", () => {
       });
 
       expect(res1.changed).toBe(true);
-      expect(res1.uploadedPackages).toContain("dev.addme.goodreads-1.0.0.kbooksaddon");
+      expect(res1.uploadedPackages).toContain("dev.addme.goodreads-1.0.1.kbooksaddon");
       expect(res1.uploadedPackages).toContain("dev.addme.xteink-card-1.0.0.kbooksaddon");
 
       const idx = JSON.parse(res1.indexJson);

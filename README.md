@@ -1,6 +1,6 @@
 # Add-ons for Koona Books
 
-[Koona Books](https://koona.app) is an e-book library for Windows and Mac. An add-on teaches it one more thing: send books to a reader over Wi-Fi, bring books in from a catalog, keep reading progress in step with a service, look up a cover. An add-on is a folder of text files (a manifest, Luau scripts, translations) that the app runs in a sandbox.
+[Koona Books](https://koona.app/books/) is an e-book library for Windows and Mac. An add-on teaches it one more thing: send books to a reader over Wi-Fi, bring books in from a catalog, keep reading progress in step with a service, look up a cover. An add-on is a folder of text files (a manifest, Luau scripts, translations) that the app runs in a sandbox.
 
 This repository holds the examples, starters, agent skill, and the pull-request registry for Koona's checked list:
 

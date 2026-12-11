@@ -62,8 +62,8 @@ Read this before you plan an add-on. Each of these is how the app is today, and 
 - **A reading sync by identifiers pairs books only by ISBN** (and Hardcover's own ids). Another
   service's own ids pair nothing; a row with one is kept and may be offered as "Looks the same"
   ([reading-sync.md](reading-sync.md#two-ways-of-knowing-a-book)).
-- **A source of book information cannot hold an API key**: it may have no settings and no secrets,
-  so a catalog that needs a key of the person's cannot be one today
+- **A source of book information below API level 3 cannot hold an API key**: set `"api": 3` to
+  use `settings`, `secrets`, `named_server`, and `sign_in`
   ([book-info.md](book-info.md)).
 - **A catalog at listed hosts has no form**: its settings and secrets are never asked, and it is shown
   under the add-on's name ([import-source.md](import-source.md#what-a-catalog-cannot-do)).

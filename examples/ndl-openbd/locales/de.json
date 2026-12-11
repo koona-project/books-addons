@@ -1,0 +1,5 @@
+{
+  "does": "Sucht ein Buch in der Nationalen Parlamentsbibliothek (NDL) und bei openBD nach japanischen Buchangaben oder Covern: nach ISBN oder Titel und Autor.",
+  "works": "ndlsearch.ndl.go.jp OpenSearch-XML, api.openbd.jp ONIX-JSON und cover.openbd.jp für Coverbilder",
+  "changes": "Erste Version"
+}

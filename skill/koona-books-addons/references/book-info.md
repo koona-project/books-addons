@@ -61,16 +61,16 @@ sends.book_details_to_service
 <!-- /generated -->
 
 - **`category`** is `info`, and every entry is a `book_info`.
-- **`permissions.network.hosts`** is required: the catalog is at hosts the manifest lists. A source of
-  book information is never given a server the person names, or a reader on their network: both
-  `named_server` and `local_device` are refused.
+- **`permissions.network.hosts`** (or `named_server` at API level 3+) names where the catalog lives.
+  Below API level 3, `named_server` and `local_device` are refused (`local_device` is always refused).
 - **`permissions.book_query`** must be `true`: it is the permission to be handed a question about a
   book. It is allowed only for book information.
 - **`privacy.sends`** must hold `book_details_to_service`: what the app hands over about the book goes
   to the catalog. A manifest without it is refused, and so is the code without `book_query`.
-- **No settings and no secrets.** A manifest of book information may name neither: nothing draws a
-  form for them, `ctx.settings` is always an empty table, and `koona.secret.get` answers `nil`. A
-  catalog that needs a key of the person's cannot be a source of book information today.
+- **Settings, secrets, `named_server` and `sign_in` (API level 3+).** Below API level 3, a manifest
+  of book information may declare neither `settings` nor `secrets`. Starting with API level 3,
+  `book_info` add-ons may declare `settings`, `permissions.secrets`, `permissions.network.named_server`,
+  and `permissions.sign_in`.
 - **`pace`** is optional. See [The pace](#the-pace) below.
 
 A source of one language that only finds covers, and only by ISBN:
@@ -85,7 +85,7 @@ A source of one language that only finds covers, and only by ISBN:
 }
 ```
 
-A setting is refused:
+At API level 1–2, a setting is refused:
 
 <!-- sample:manifest-refused info settings -->
 ```json

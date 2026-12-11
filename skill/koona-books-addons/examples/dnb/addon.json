@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "app.koona.dnb",
+  "version": "1.0.0",
+  "api": 3,
+  "min_app": "2.5.0",
+  "name": {
+    "en": "German National Library (DNB)",
+    "es": "Biblioteca Nacional de Alemania (DNB)",
+    "de": "Deutsche Nationalbibliothek (DNB)"
+  },
+  "summary": {
+    "en": "Catalog metadata and covers from Deutsche Nationalbibliothek",
+    "es": "Metadatos y portadas de la Deutsche Nationalbibliothek",
+    "de": "Katalogdaten und Cover der Deutschen Nationalbibliothek"
+  },
+  "glyph": "search",
+  "category": "info",
+  "author": { "name": "Koona", "url": "https://koona.app" },
+  "homepage": "https://www.dnb.de",
+  "license": "MIT",
+  "permissions": {
+    "network": {
+      "hosts": ["services.dnb.de", "portal.dnb.de"],
+      "pace": { "per_minute": 30, "burst": 2 }
+    },
+    "book_query": true
+  },
+  "privacy": { "sends": ["book_details_to_service"], "collects": [] },
+  "tested": { "on": "services.dnb.de/sru/dnb", "date": "2026-12-10" },
+  "provides": [
+    {
+      "type": "book_info",
+      "id": "dnb",
+      "entry": "info.lua",
+      "languages": ["de"],
+      "finds_by": ["isbn", "title_author"],
+      "finds": ["info", "covers"]
+    }
+  ]
+}

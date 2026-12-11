@@ -336,7 +336,7 @@ fraction is cut off). A folder with no title still opens: the app has a word for
 `format` is one of the formats the app takes from a catalog:
 
 <!-- generated:import-formats -->
-`epub`, `fb2`, `fbz`, `azw3`, `mobi`, `pdf`, `cbz`
+`epub`, `fb2`, `fbz`, `azw3`, `mobi`, `pdf`, `cbz`, `cbr`
 <!-- /generated -->
 
 (`fbz` is FB2 in a zip.) A file of any other format is left out of the row. The format only says what

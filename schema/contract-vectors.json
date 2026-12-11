@@ -3,6 +3,84 @@
   "vectors": [
     {
       "manifest": {
+        "api": 3,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "info",
+        "glyph": "search",
+        "homepage": "https://catalogue.bnf.fr",
+        "id": "app.koona.bnf",
+        "license": "MIT",
+        "min_app": "2.5.0",
+        "name": {
+          "de": "BnF-Katalog (Frankreich)",
+          "en": "BnF Catalogue (France)",
+          "es": "Catálogo de la BnF (Francia)"
+        },
+        "permissions": {
+          "book_query": true,
+          "network": {
+            "hosts": [
+              "catalogue.bnf.fr"
+            ],
+            "pace": {
+              "burst": 2,
+              "per_minute": 30
+            }
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "info.lua",
+            "finds": [
+              "info"
+            ],
+            "finds_by": [
+              "isbn",
+              "title_author"
+            ],
+            "id": "bnf",
+            "languages": [
+              "fr"
+            ],
+            "type": "book_info"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "de": "Bibliografische Daten der Bibliothèque nationale de France",
+          "en": "French catalog metadata from Bibliothèque nationale de France",
+          "es": "Metadatos del catálogo de la Bibliothèque nationale de France"
+        },
+        "tested": {
+          "date": "2026-12-10",
+          "on": "catalogue.bnf.fr/api/SRU"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "book_query",
+        "network.host:catalogue.bnf.fr",
+        "provides.book_info:bnf",
+        "provides.book_info:bnf.finds_by:isbn",
+        "provides.book_info:bnf.finds_by:title_author"
+      ],
+      "name": "crates/addons/included/bnf",
+      "permissions": "a35740f997fb09ea72e8532bb14f43c130ec31586b436ac29cee19979c02df99",
+      "tells": [
+        "sends.book_details_to_service"
+      ]
+    },
+    {
+      "manifest": {
         "api": 1,
         "author": {
           "name": "Koona",
@@ -288,6 +366,87 @@
     },
     {
       "manifest": {
+        "api": 3,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "info",
+        "glyph": "search",
+        "homepage": "https://www.dnb.de",
+        "id": "app.koona.dnb",
+        "license": "MIT",
+        "min_app": "2.5.0",
+        "name": {
+          "de": "Deutsche Nationalbibliothek (DNB)",
+          "en": "German National Library (DNB)",
+          "es": "Biblioteca Nacional de Alemania (DNB)"
+        },
+        "permissions": {
+          "book_query": true,
+          "network": {
+            "hosts": [
+              "services.dnb.de",
+              "portal.dnb.de"
+            ],
+            "pace": {
+              "burst": 2,
+              "per_minute": 30
+            }
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "info.lua",
+            "finds": [
+              "info",
+              "covers"
+            ],
+            "finds_by": [
+              "isbn",
+              "title_author"
+            ],
+            "id": "dnb",
+            "languages": [
+              "de"
+            ],
+            "type": "book_info"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "de": "Katalogdaten und Cover der Deutschen Nationalbibliothek",
+          "en": "Catalog metadata and covers from Deutsche Nationalbibliothek",
+          "es": "Metadatos y portadas de la Deutsche Nationalbibliothek"
+        },
+        "tested": {
+          "date": "2026-12-10",
+          "on": "services.dnb.de/sru/dnb"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "book_query",
+        "network.host:portal.dnb.de",
+        "network.host:services.dnb.de",
+        "provides.book_info:dnb",
+        "provides.book_info:dnb.finds_by:isbn",
+        "provides.book_info:dnb.finds_by:title_author"
+      ],
+      "name": "crates/addons/included/dnb",
+      "permissions": "df7e975ee80c0aff10d226a7fa101feac17f88d380f6c4602fc617abdd603a9b",
+      "tells": [
+        "sends.book_details_to_service"
+      ]
+    },
+    {
+      "manifest": {
         "api": 1,
         "author": {
           "name": "Koona",
@@ -491,6 +650,89 @@
     },
     {
       "manifest": {
+        "api": 3,
+        "author": {
+          "name": "Koona",
+          "url": "https://koona.app"
+        },
+        "category": "info",
+        "glyph": "search",
+        "homepage": "https://openbd.jp",
+        "id": "app.koona.ndl-openbd",
+        "license": "MIT",
+        "min_app": "2.5.0",
+        "name": {
+          "de": "NDL & openBD (Japan)",
+          "en": "NDL & openBD (Japan)",
+          "es": "NDL y openBD (Japón)"
+        },
+        "permissions": {
+          "book_query": true,
+          "network": {
+            "hosts": [
+              "api.openbd.jp",
+              "cover.openbd.jp",
+              "ndlsearch.ndl.go.jp"
+            ],
+            "pace": {
+              "burst": 2,
+              "per_minute": 60
+            }
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "info.lua",
+            "finds": [
+              "info",
+              "covers"
+            ],
+            "finds_by": [
+              "isbn",
+              "title_author"
+            ],
+            "id": "ndl_openbd",
+            "languages": [
+              "ja"
+            ],
+            "type": "book_info"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "de": "Japanische Buchdaten und Cover von NDL Search und openBD",
+          "en": "Japanese book metadata and covers from NDL Search and openBD",
+          "es": "Metadatos y portadas japoneses de NDL Search y openBD"
+        },
+        "tested": {
+          "date": "2026-12-10",
+          "on": "api.openbd.jp & ndlsearch.ndl.go.jp"
+        },
+        "version": "1.0.0"
+      },
+      "may": [
+        "book_query",
+        "network.host:api.openbd.jp",
+        "network.host:cover.openbd.jp",
+        "network.host:ndlsearch.ndl.go.jp",
+        "provides.book_info:ndl_openbd",
+        "provides.book_info:ndl_openbd.finds_by:isbn",
+        "provides.book_info:ndl_openbd.finds_by:title_author"
+      ],
+      "name": "crates/addons/included/ndl-openbd",
+      "permissions": "a9a2a01dbdc24d75fa9d29c82e77c657d856c84b4755689f7488db40f3cba607",
+      "tells": [
+        "sends.book_details_to_service"
+      ]
+    },
+    {
+      "manifest": {
         "api": 1,
         "author": {
           "name": "Koona",
@@ -549,7 +791,7 @@
           "en": "Add books and comics from an OPDS 1 or OPDS 2 catalog",
           "es": "Añade libros y cómics desde un catálogo OPDS 1 u OPDS 2"
         },
-        "version": "1.1.0",
+        "version": "1.1.1",
         "works_with": {
           "devices": [
             "Calibre",
@@ -577,7 +819,7 @@
     },
     {
       "manifest": {
-        "api": 1,
+        "api": 3,
         "author": {
           "name": "Koona",
           "url": "https://koona.app"
@@ -587,7 +829,7 @@
         "homepage": "https://openlibrary.org",
         "id": "app.koona.openlibrary",
         "license": "MIT",
-        "min_app": "0.1.0",
+        "min_app": "2.5.0",
         "name": {
           "de": "Open Library",
           "en": "Open Library",
@@ -639,10 +881,10 @@
           "es": "Información de libros y portadas de openlibrary.org"
         },
         "tested": {
-          "date": "2026-11-12",
-          "on": "openlibrary.org, four requests by hand"
+          "date": "2026-12-10",
+          "on": "openlibrary.org, v3 multi-ISBN & romanization checks"
         },
-        "version": "1.0.0"
+        "version": "2.0.0"
       },
       "may": [
         "book_query",
@@ -662,7 +904,7 @@
     },
     {
       "manifest": {
-        "api": 1,
+        "api": 3,
         "author": {
           "name": "Koona",
           "url": "https://koona.app"
@@ -672,7 +914,7 @@
         "homepage": "https://www.wikidata.org",
         "id": "app.koona.wikidata",
         "license": "MIT",
-        "min_app": "0.1.0",
+        "min_app": "2.5.0",
         "name": {
           "de": "Wikidata",
           "en": "Wikidata",
@@ -706,6 +948,7 @@
               "covers"
             ],
             "finds_by": [
+              "isbn",
               "title_author"
             ],
             "id": "wikidata",
@@ -722,10 +965,10 @@
           "es": "Datos de libros, series, traductores y portadas de Wikidata"
         },
         "tested": {
-          "date": "2026-11-24",
+          "date": "2026-12-10",
           "on": "www.wikidata.org/w/api.php"
         },
-        "version": "1.0.1"
+        "version": "2.0.0"
       },
       "may": [
         "book_query",
@@ -733,10 +976,11 @@
         "network.host:upload.wikimedia.org",
         "network.host:www.wikidata.org",
         "provides.book_info:wikidata",
+        "provides.book_info:wikidata.finds_by:isbn",
         "provides.book_info:wikidata.finds_by:title_author"
       ],
       "name": "crates/addons/included/wikidata",
-      "permissions": "8617890e45415d000f22919404717ee2228fd778a483f2bc0834a9db748bb92b",
+      "permissions": "a927bf18cbdb3a90bf98d3e14fa9234246a9247ce32da9b59dbbfd16fecfed15",
       "tells": [
         "sends.book_details_to_service"
       ]
@@ -857,6 +1101,240 @@
       "name": "docs/addons/templates/info",
       "permissions": "c3c15961027094ba126dafdb4315b4596f310640332201ab18bb38398d8c953e",
       "tells": [
+        "sends.book_details_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 3,
+        "author": {
+          "name": "Your Name"
+        },
+        "category": "info",
+        "glyph": "search",
+        "id": "org.example.info-api-key",
+        "license": "MIT",
+        "min_app": "2.5.0",
+        "name": {
+          "en": "API key catalog starter"
+        },
+        "permissions": {
+          "book_query": true,
+          "network": {
+            "hosts": [
+              "api.example.org"
+            ],
+            "pace": {
+              "burst": 2,
+              "per_minute": 30
+            }
+          },
+          "secrets": true
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "info.lua",
+            "finds": [
+              "info"
+            ],
+            "finds_by": [
+              "isbn",
+              "title_author"
+            ],
+            "id": "api_key_example",
+            "languages": [
+              "*"
+            ],
+            "type": "book_info"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "key": "api_key",
+            "type": "secret"
+          },
+          {
+            "default": "us",
+            "key": "region",
+            "options": [
+              "us",
+              "eu"
+            ],
+            "type": "choice"
+          }
+        ],
+        "summary": {
+          "en": "Book information from an API-keyed catalog service"
+        },
+        "version": "0.1.0"
+      },
+      "may": [
+        "book_query",
+        "network.host:api.example.org",
+        "provides.book_info:api_key_example",
+        "provides.book_info:api_key_example.finds_by:isbn",
+        "provides.book_info:api_key_example.finds_by:title_author",
+        "secrets"
+      ],
+      "name": "docs/addons/templates/info-api-key",
+      "permissions": "28abf68f2725188960cf99d0103f7588d37c3e89231e79dd31691a3eee22d63f",
+      "tells": [
+        "sends.book_details_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 3,
+        "author": {
+          "name": "Your Name"
+        },
+        "category": "info",
+        "glyph": "search",
+        "id": "org.example.info-html",
+        "license": "MIT",
+        "min_app": "2.5.0",
+        "name": {
+          "en": "HTML catalog starter"
+        },
+        "permissions": {
+          "book_query": true,
+          "network": {
+            "hosts": [
+              "catalog.example.org"
+            ],
+            "pace": {
+              "burst": 2,
+              "per_minute": 30
+            }
+          }
+        },
+        "privacy": {
+          "collects": [],
+          "sends": [
+            "book_details_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "info.lua",
+            "finds": [
+              "info"
+            ],
+            "finds_by": [
+              "isbn",
+              "title_author"
+            ],
+            "id": "html_example",
+            "languages": [
+              "*"
+            ],
+            "type": "book_info"
+          }
+        ],
+        "schema": 1,
+        "summary": {
+          "en": "Book information scraped from an HTML catalog using CSS selectors"
+        },
+        "version": "0.1.0"
+      },
+      "may": [
+        "book_query",
+        "network.host:catalog.example.org",
+        "provides.book_info:html_example",
+        "provides.book_info:html_example.finds_by:isbn",
+        "provides.book_info:html_example.finds_by:title_author"
+      ],
+      "name": "docs/addons/templates/info-html",
+      "permissions": "9d262681324f5296d3e52153fcc17ce6daaaa9b4f56fea3f852566d1524bb72e",
+      "tells": [
+        "sends.book_details_to_service"
+      ]
+    },
+    {
+      "manifest": {
+        "api": 3,
+        "author": {
+          "name": "Your Name"
+        },
+        "category": "info",
+        "glyph": "search",
+        "id": "org.example.info-server",
+        "license": "MIT",
+        "min_app": "2.5.0",
+        "name": {
+          "en": "Self-hosted catalog starter"
+        },
+        "permissions": {
+          "book_query": true,
+          "network": {
+            "named_server": true,
+            "pace": {
+              "burst": 2,
+              "per_minute": 30
+            }
+          },
+          "secrets": true
+        },
+        "privacy": {
+          "collects": [
+            "account"
+          ],
+          "sends": [
+            "book_details_to_service"
+          ]
+        },
+        "provides": [
+          {
+            "entry": "info.lua",
+            "finds": [
+              "info"
+            ],
+            "finds_by": [
+              "isbn",
+              "title_author"
+            ],
+            "id": "server_example",
+            "languages": [
+              "*"
+            ],
+            "type": "book_info"
+          }
+        ],
+        "schema": 1,
+        "settings": [
+          {
+            "key": "server",
+            "type": "server"
+          },
+          {
+            "key": "api_key",
+            "type": "secret"
+          }
+        ],
+        "summary": {
+          "en": "Book information from your own named server with an optional token"
+        },
+        "version": "0.1.0"
+      },
+      "may": [
+        "book_query",
+        "network.named_server",
+        "provides.book_info:server_example",
+        "provides.book_info:server_example.finds_by:isbn",
+        "provides.book_info:server_example.finds_by:title_author",
+        "secrets"
+      ],
+      "name": "docs/addons/templates/info-server",
+      "permissions": "3e502acaf90fba3c94c317cbf4f8a66fc4f412d3c35cf6180c62fcd179ed1c60",
+      "tells": [
+        "collects.account",
         "sends.book_details_to_service"
       ]
     },

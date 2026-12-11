@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "app.koona.bnf",
+  "version": "1.0.0",
+  "api": 3,
+  "min_app": "2.5.0",
+  "name": {
+    "en": "BnF Catalogue (France)",
+    "es": "Catálogo de la BnF (Francia)",
+    "de": "BnF-Katalog (Frankreich)"
+  },
+  "summary": {
+    "en": "French catalog metadata from Bibliothèque nationale de France",
+    "es": "Metadatos del catálogo de la Bibliothèque nationale de France",
+    "de": "Bibliografische Daten der Bibliothèque nationale de France"
+  },
+  "glyph": "search",
+  "category": "info",
+  "author": { "name": "Koona", "url": "https://koona.app" },
+  "homepage": "https://catalogue.bnf.fr",
+  "license": "MIT",
+  "permissions": {
+    "network": {
+      "hosts": ["catalogue.bnf.fr"],
+      "pace": { "per_minute": 30, "burst": 2 }
+    },
+    "book_query": true
+  },
+  "privacy": { "sends": ["book_details_to_service"], "collects": [] },
+  "tested": { "on": "catalogue.bnf.fr/api/SRU", "date": "2026-12-10" },
+  "provides": [
+    {
+      "type": "book_info",
+      "id": "bnf",
+      "entry": "info.lua",
+      "languages": ["fr"],
+      "finds_by": ["isbn", "title_author"],
+      "finds": ["info"]
+    }
+  ]
+}

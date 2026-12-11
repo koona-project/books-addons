@@ -37,14 +37,61 @@ local function decode(body)
   return nil
 end
 
-local function ask(q, want)
+local function search_url(q, want)
   local url = SEARCH .. "?limit=10&fields=" .. FIELDS .. "&q=" .. koona.url.encode(q)
   if want then url = url .. "&lang=" .. want end
-  local body, err = get(url)
+  return url
+end
+
+local function parse_docs(r)
+  if r.status == 200 then
+    local answer = decode(r.body)
+    if not answer or type(answer.docs) ~= "table" then return nil, "not_understood" end
+    return answer.docs
+  end
+  if r.status == 0 then return nil, r.error or "unreachable" end
+  if r.status == 404 then return nil, "not_found" end
+  if r.status == 429 or r.status == 503 then return nil, "limited" end
+  return nil, "refused"
+end
+
+local function ask(q, want)
+  local body, err = get(search_url(q, want))
   if not body then return nil, err end
   local answer = decode(body)
   if not answer or type(answer.docs) ~= "table" then return nil, "not_understood" end
   return answer.docs
+end
+
+local function ask_isbns(isbns, want)
+  if #isbns == 1 then
+    local docs, err = ask("isbn:" .. isbns[1], want)
+    return docs, err, isbns[1]
+  end
+  local reqs = {}
+  local cap = math.min(#isbns, 5)
+  for i = 1, cap do
+    reqs[i] = { url = search_url("isbn:" .. isbns[i], want), timeout = 20 }
+  end
+  local replies = koona.http.all(reqs)
+  local merged, seen, first_err, asked = {}, {}, nil, isbns[1]
+  for i, r in ipairs(replies) do
+    local docs, err = parse_docs(r)
+    if docs then
+      for _, d in ipairs(docs) do
+        local k = type(d) == "table" and d.key or nil
+        if k and not seen[k] then
+          seen[k] = true
+          if #merged == 0 then asked = isbns[i] end
+          merged[#merged + 1] = d
+        end
+      end
+    else
+      first_err = first_err or err
+    end
+  end
+  if #merged == 0 and first_err then return nil, first_err, asked end
+  return merged, nil, asked
 end
 
 local function text(value)
@@ -133,6 +180,7 @@ local function candidate(doc, asked)
   if found_isbn then identifiers.isbn = { found_isbn } end
   if work then identifiers.openlibrary = { work:match("OL%d+W") } end
   return {
+    kind = edition and "edition" or "work",
     title = title,
     subtitle = text(e.subtitle),
     -- The edition's language, or the work's when the work has only ever had one.
@@ -148,20 +196,99 @@ local function candidate(doc, asked)
   }
 end
 
+local function title_query(title_text, author_text)
+  local q = "title:" .. words(title_text)
+  local a = author_text and words(author_text) or ""
+  if a ~= "" then q = q .. " author:" .. a end
+  return q
+end
+
+local function author_matches_doc(query, doc)
+  if type(doc) ~= "table" or type(doc.author_name) ~= "table" or not koona.text or not koona.text.same_person then
+    return false
+  end
+  local want_authors = {}
+  if type(query.authors) == "table" and text(query.authors[1]) then
+    want_authors[#want_authors + 1] = query.authors[1]
+    if type(query.author_also) == "table" and type(query.author_also[query.authors[1]]) == "table" then
+      for _, alias in ipairs(query.author_also[query.authors[1]]) do
+        if text(alias) then want_authors[#want_authors + 1] = alias end
+      end
+    end
+  end
+  for _, doc_author in ipairs(doc.author_name) do
+    if text(doc_author) then
+      for _, wa in ipairs(want_authors) do
+        if koona.text.same_person(wa, doc_author) then return true end
+      end
+    end
+  end
+  return false
+end
+
+local function filter_by_author(query, docs)
+  if type(docs) ~= "table" then return {} end
+  if not query.authors or not text(query.authors[1]) then return docs end
+  local out = {}
+  for _, d in ipairs(docs) do
+    if author_matches_doc(query, d) then out[#out + 1] = d end
+  end
+  return out
+end
+
 local function found(query)
-  local asked = query.identifiers.isbn and query.identifiers.isbn[1]
-  local want = query.want[1] and query.want[1]:match("^%a%a") or nil
+  local isbns = type(query.isbns) == "table" and #query.isbns > 0 and query.isbns
+    or (query.identifiers and query.identifiers.isbn) or {}
+  local asked = isbns[1]
+  local want = query.want[1] and query.want[1]:match("^%a%a%a?") or nil
   local docs, err
-  if asked then
-    docs, err = ask("isbn:" .. asked, want)
+  if #isbns > 0 then
+    docs, err, asked = ask_isbns(isbns, want)
     if not docs then return nil, err end
   end
   if (not docs or #docs == 0) and query.title ~= "" then
-    local q = "title:" .. words(query.title)
-    local author = query.authors[1] and words(query.authors[1]) or ""
-    if author ~= "" then q = q .. " author:" .. author end
-    docs, err = ask(q, want)
+    docs, err = ask(title_query(query.title, query.authors[1]), want)
     if not docs then return nil, err end
+  end
+  if (not docs or #docs == 0) and query.title ~= "" and koona.text and koona.text.clean_query then
+    local variants = koona.text.clean_query(query.title)
+    local raw_w = words(query.title)
+    if type(variants) == "table" then
+      for _, v in ipairs(variants) do
+        local vw = text(v) and words(v) or ""
+        if vw ~= "" and vw ~= raw_w then
+          docs, err = ask(title_query(v, query.authors[1]), want)
+          if not docs then return nil, err end
+          if #docs > 0 then break end
+        end
+      end
+    end
+  end
+  if (not docs or #docs == 0) and type(query.original) == "table" and text(query.original.title)
+    and query.original.title ~= query.title
+  then
+    local orig_lang = text(query.original.language) and query.original.language:match("^%a%a%a?") or want
+    local orig_author = query.authors[1]
+    if orig_author and type(query.author_also) == "table" and type(query.author_also[orig_author]) == "table" then
+      orig_author = text(query.author_also[orig_author][1]) or orig_author
+    end
+    docs, err = ask(title_query(query.original.title, orig_author), orig_lang)
+    if not docs then return nil, err end
+  end
+  if (not docs or #docs == 0) and query.title ~= "" and query.authors and text(query.authors[1]) then
+    local raw_docs, raw_err = ask("title:" .. words(query.title), want)
+    if not raw_docs then return nil, raw_err end
+    docs = filter_by_author(query, raw_docs)
+  end
+  if (not docs or #docs == 0) and query.title ~= "" and koona.text and koona.text.romanize then
+    local rom_title = words(koona.text.romanize(query.title))
+    local rom_author = query.authors[1] and words(koona.text.romanize(query.authors[1])) or ""
+    local same_folded = koona.text.fold(rom_title) == koona.text.fold(words(query.title))
+      and (not query.authors[1] or koona.text.fold(rom_author) == koona.text.fold(words(query.authors[1])))
+    if rom_title ~= "" and not same_folded then
+      docs, err = ask(title_query(rom_title, rom_author), want)
+      if not docs then return nil, err end
+    end
   end
   return docs or {}, asked
 end
@@ -199,20 +326,29 @@ local function plain(s)
   return s
 end
 
--- The work's description, for an edition in English only: Open Library writes them in
--- English, and a book is not described in a language that is not its own.
+-- The work's description: check detected language so foreign-language descriptions are
+-- kept only when they match the edition's own language.
 function ol.details(ctx, found_one)
   local out = {}
   for k, v in pairs(found_one) do out[k] = v end
   local work = key(found_one.note, "works")
-  if found_one.language ~= "en" or not work then return out end
+  local lang = text(found_one.language)
+  if not lang or not work then return out end
   local body, err = get(SITE .. work .. ".json")
   if not body then return { error = err } end
   local record = decode(body)
   if not record then return { error = "not_understood" } end
   local d = record.description
   if type(d) == "table" then d = d.value end
-  if text(d) then out.description = plain(d) end
+  if text(d) then
+    local cleaned = plain(d)
+    local detected = koona.text and koona.text.detect_lang and koona.text.detect_lang(cleaned)
+    if detected then
+      if detected == lang then out.description = cleaned end
+    elseif lang == "en" then
+      out.description = cleaned
+    end
+  end
   return out
 end
 

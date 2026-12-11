@@ -112,7 +112,7 @@ This table is printed from the app's own list of keys. A key that is not in it i
 The current level of the host API is:
 
 <!-- generated:api-level -->
-`"api": 2`
+`"api": 3`
 <!-- /generated -->
 
 ### `author`
@@ -179,7 +179,7 @@ A `network` object must ask for something: `{}` is refused.
 | --- | --- | --- |
 | `hosts` | a list of host patterns | Requests to these hosts on the internet, and to no other |
 | `local_device` | `{ "ports": [...] }` | Requests to one reader on the person's own network, at the address they typed into the add-on's `host` setting. For a send target only, and a send target may have no other network permission |
-| `named_server` | `true` | Requests to one server whose address the person types into the add-on's `server` setting. For a reading sync or an import source only |
+| `named_server` | `true` | Requests to one server whose address the person types into the add-on's `server` setting. For a reading sync, an import source, or book information (API level 3+) |
 | `pace` | an object | How fast the requests may go. For a reading sync, an import source or book information, and only beside `hosts` or `named_server` |
 
 A **host pattern** is a name (`api.example.org`) or every name under one (`*.example.org`, which does
@@ -467,16 +467,16 @@ The rules across fields, as the app holds them. Each refusal names the field in 
 | `permissions.network`, `permissions.secrets`, `settings` | The add-on holds only reader profiles |
 | `permissions.network.hosts`, `.named_server`, `.pace`, `permissions.secrets`, `permissions.sign_in` | The add-on has a send target |
 | `permissions.network.local_device` | The add-on has no send target, or no `host` setting |
-| `permissions.network.named_server` | The add-on has neither a reading sync nor an import source, or no `server` setting |
+| `permissions.network.named_server` | The add-on has no reading sync, import source, or API level 3+ book information, or no `server` setting |
 | `permissions.network.pace` | The add-on has none of a reading sync, book information, an import source; or it has neither `hosts` nor `named_server` |
-| `permissions.sign_in` | The add-on has no reading sync |
+| `permissions.sign_in` | The add-on has no reading sync or API level 3+ book information |
 | `permissions.sign_in.issuer` | No pattern of `network.hosts` matches the issuer's host |
 | `permissions.reading_state` | The add-on has none of a reading sync, a list exporter, a list importer |
 | `permissions.input_file` | The add-on has no list importer |
 | `permissions.book_query` | The add-on has no book information |
 | `permissions.book_details` | The add-on has neither a book action nor a list exporter |
 | `permissions.links` | The add-on has no book action that gives a link |
-| `permissions.secrets`, `settings` | The add-on has book information |
+| `permissions.secrets`, `settings` | The add-on has book information below API level 3 |
 | `settings[n].type` | A `secret` without `permissions.secrets`; a `host` without `local_device`; a `server` without `named_server`; a second `host` or `server` |
 | `settings[n].role` | A role on the wrong type or in the wrong kind of add-on; a role used twice; a `password` with no `user` |
 | `privacy.sends[n]` | A code the permissions do not back |

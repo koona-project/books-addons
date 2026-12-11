@@ -12,6 +12,15 @@ These are all of its functions:
 | --- | --- |
 | `koona.http.request` | 1 |
 | `koona.http.upload` | 1 |
+| `koona.http.all` | 3 |
+| `koona.html.select` | 3 |
+| `koona.text.fold` | 3 |
+| `koona.text.clean_query` | 3 |
+| `koona.text.same_person` | 3 |
+| `koona.text.romanize` | 3 |
+| `koona.text.isbns` | 3 |
+| `koona.text.plain` | 3 |
+| `koona.text.detect_lang` | 3 |
 | `koona.json.decode` | 1 |
 | `koona.json.encode` | 1 |
 | `koona.xml.parse` | 1 |
@@ -43,7 +52,7 @@ sees the functions of that level and of the levels below it, and nothing of a la
 with no function at your level is not there at all, so `koona.csv` would be `nil` at a level below
 the one `csv` came with. A function, once added at a level, is never removed or moved.
 
-<!-- sample:returns [2, true] -->
+<!-- sample:returns [3, true] -->
 ```lua
 return { koona.api, koona.csv ~= nil }
 ```
@@ -819,11 +828,67 @@ app keeps a line, a line break or a tab in it becomes a space.
 
 <!-- sample:returns "bad_level" -->
 ```lua
-for page = 1, 3 do
-  koona.progress(page, 3)
-end
-koona.log("info", "read 3 pages")
-koona.log("warn", "page 2 had no title")
+koona.progress(1, 3)
+koona.log("info", "started")
 local ok, err = pcall(koona.log, "debug", "x")
 return string.match(tostring(err), "koona%.[%w_.]+: ([%w_]+)")
+```
+
+## Parallel HTTP, HTML and text helpers (API level 3+)
+
+### `koona.http.all`
+
+`koona.http.all(requests)` runs up to 6 `koona.http.request` tables in parallel (respecting the add-on's
+hosts, `Pacer`, redirects, and `Retry-After` rules) and returns the answer tables in the input order.
+
+### `koona.html.select`
+
+`koona.html.select(html, selector, options)` parses UTF-8 HTML up to 1 MiB and returns matching elements as
+`{ { tag, text, html_text, attrs }, ... }`. Pass `{ limit = n }` (up to 500, default 200) to cap results.
+Oversized HTML raises `too_large`; invalid CSS selectors raise `bad_selector`.
+
+<!-- sample:returns ["Title", "/b/1"] -->
+```lua
+local rows = koona.html.select('<div class="item"><a href="/b/1">Title</a></div>', ".item a")
+return { rows[1].text, rows[1].attrs.href }
+```
+
+### `koona.text.fold`
+
+`koona.text.fold(text)` applies NFC normalization, lowercasing, diacritic folding, and `ё`→`е` folding.
+
+### `koona.text.clean_query`
+
+`koona.text.clean_query(title)` strips trailing edition/bracket notes, volume markers (`Vol.`, `Tome`, `Band`,
+`Том`, `第1巻`, `1권`), and subtitles, returning ordered search variants.
+
+### `koona.text.same_person`
+
+`koona.text.same_person(a, b)` compares two author/person names across spelling, order, initials, and scripts.
+
+### `koona.text.romanize`
+
+`koona.text.romanize(name)` transliterates Cyrillic, Greek, Hangul, and Japanese Kana names into normalized Latin words.
+
+### `koona.text.isbns`
+
+`koona.text.isbns(text)` extracts valid ISBN-10/13 values from free text and returns deduplicated ISBN-13 strings.
+
+### `koona.text.plain`
+
+`koona.text.plain(text)` strips HTML tags, `<script>`/`<style>` blocks, entities, and inline Markdown into clean plain text.
+
+### `koona.text.detect_lang`
+
+`koona.text.detect_lang(text)` returns the primary BCP 47 language code for prose, or `nil` when uncertain.
+
+<!-- sample:returns ["piter uotts", true, ["9780804429573"], "Hello!", "fr"] -->
+```lua
+return {
+  koona.text.romanize("Питер Уоттс"),
+  koona.text.same_person("Питер Уоттс", "Peter Watts"),
+  koona.text.isbns("ISBN 0-8044-2957-X"),
+  koona.text.plain("<p><b>Hello!</b></p>"),
+  koona.text.detect_lang("Aujourd'hui, maman est morte. Ou peut-être hier, je ne sais pas."),
+}
 ```

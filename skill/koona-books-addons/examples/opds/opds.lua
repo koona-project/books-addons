@@ -32,6 +32,9 @@ local FORMATS = {
   ["application/vnd.comicbook+zip"] = "cbz",
   ["application/x-cbz"] = "cbz",
   ["application/comicbook+zip"] = "cbz",
+  ["application/vnd.comicbook-rar"] = "cbr",
+  ["application/x-cbr"] = "cbr",
+  ["application/comicbook-rar"] = "cbr",
 }
 
 local GENERIC_TYPES = {
@@ -39,6 +42,8 @@ local GENERIC_TYPES = {
   ["application/octet-stream"] = true,
   ["application/zip"] = true,
   ["application/x-zip-compressed"] = true,
+  ["application/vnd.rar"] = true,
+  ["application/x-rar-compressed"] = true,
 }
 
 -- What a link that is not a free file is for.
@@ -89,6 +94,7 @@ local function format_from_url(url)
   if path:sub(-5) == ".epub" then return "epub" end
   if path:sub(-4) == ".fb2" then return "fb2" end
   if path:sub(-4) == ".cbz" then return "cbz" end
+  if path:sub(-4) == ".cbr" then return "cbr" end
   if path:sub(-5) == ".azw3" then return "azw3" end
   if path:sub(-5) == ".mobi" then return "mobi" end
   if path:sub(-4) == ".pdf" then return "pdf" end

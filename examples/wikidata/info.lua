@@ -99,6 +99,16 @@ local BOOK_CLASSES = {
   Q1224889 = true, -- digital edition
 }
 
+local EDITION_CLASSES = {
+  Q3331189 = true,
+  Q57933693 = true,
+  Q21112633 = true,
+  Q125309905 = true,
+  Q59466300 = true,
+  Q10898227 = true,
+  Q1224889 = true,
+}
+
 local function text(value)
   if type(value) == "string" and value ~= "" then return value end
   return nil
@@ -136,18 +146,62 @@ local MAX_REQUESTS = 60
 local NAMES_RESERVE = 2
 local requests, budget = 0, MAX_REQUESTS
 
-local function api_get(params)
-  if requests >= budget then return nil, "spent" end
-  requests = requests + 1
+local function build_api_url(params)
   local parts = { "format=json" }
   for _, pair in ipairs(params) do
     parts[#parts + 1] = pair[1] .. "=" .. koona.url.encode(pair[2])
   end
-  local body, err = get(API .. "?" .. table.concat(parts, "&"))
+  return API .. "?" .. table.concat(parts, "&")
+end
+
+local function parse_api_reply(r)
+  if r.status == 200 then
+    local answer = decode(r.body)
+    if not answer then return nil, "not_understood" end
+    return answer
+  end
+  if r.status == 0 then return nil, r.error or "unreachable" end
+  if r.status == 404 then return nil, "not_found" end
+  if r.status == 429 or r.status == 503 then return nil, "limited" end
+  return nil, "refused"
+end
+
+local function api_get(params)
+  if requests >= budget then return nil, "spent" end
+  requests = requests + 1
+  local body, err = get(build_api_url(params))
   if not body then return nil, err end
   local answer = decode(body)
   if not answer then return nil, "not_understood" end
   return answer
+end
+
+-- Runs several API parameter lists in parallel via API v3 `koona.http.all` while respecting
+-- the per-call request budget. Falls back cleanly on single-request mode when only 1 URL.
+local function api_get_all(param_lists)
+  if #param_lists == 1 then
+    local a, err = api_get(param_lists[1])
+    return { { answer = a, err = err } }
+  end
+  local reqs, indices = {}, {}
+  local out = {}
+  for idx, params in ipairs(param_lists) do
+    if requests < budget then
+      requests = requests + 1
+      reqs[#reqs + 1] = { url = build_api_url(params), timeout = 20 }
+      indices[#indices + 1] = idx
+    else
+      out[idx] = { err = "spent" }
+    end
+  end
+  if #reqs > 0 then
+    local replies = koona.http.all(reqs)
+    for j, r in ipairs(replies) do
+      local ans, err = parse_api_reply(r)
+      out[indices[j]] = { answer = ans, err = err }
+    end
+  end
+  return out
 end
 
 -- Text as plain words for the full-text search, which reads quotes, signs, brackets, colons
@@ -228,13 +282,7 @@ local MAX_SPLITS = 2
 -- with the code of the first failure.
 local function fetch_entities(qids, props, langs, chunk_size, partial)
   local merged, first_err = {}, nil
-  local function fetch(batch, splits)
-    local answer, err = api_get({
-      { "action", "wbgetentities" },
-      { "ids", table.concat(batch, "|") },
-      { "props", props },
-      { "languages", langs },
-    })
+  local function handle_batch(batch, answer, err, splits)
     if answer then
       if type(answer.entities) == "table" then
         for k, v in pairs(answer.entities) do merged[k] = v end
@@ -247,20 +295,47 @@ local function fetch_entities(qids, props, langs, chunk_size, partial)
       for j, qid in ipairs(batch) do
         if j <= half then first[#first + 1] = qid else second[#second + 1] = qid end
       end
-      local ok = fetch(first, splits + 1)
+      local a1, e1 = api_get({
+        { "action", "wbgetentities" },
+        { "ids", table.concat(first, "|") },
+        { "props", props },
+        { "languages", langs },
+      })
+      local ok = handle_batch(first, a1, e1, splits + 1)
       if not ok and not partial then return false end
-      return fetch(second, splits + 1) and ok
+      local a2, e2 = api_get({
+        { "action", "wbgetentities" },
+        { "ids", table.concat(second, "|") },
+        { "props", props },
+        { "languages", langs },
+      })
+      return handle_batch(second, a2, e2, splits + 1) and ok
     end
     first_err = first_err or err
     return false
   end
   local limit = chunk_size or MAX_CLAIM_BATCH
+  local batches, param_lists = {}, {}
   local i = 1
   while i <= #qids do
     local batch = {}
     for j = i, math.min(i + limit - 1, #qids) do batch[#batch + 1] = qids[j] end
-    if not fetch(batch, 0) and not partial then return nil, first_err end
+    batches[#batches + 1] = batch
+    param_lists[#param_lists + 1] = {
+      { "action", "wbgetentities" },
+      { "ids", table.concat(batch, "|") },
+      { "props", props },
+      { "languages", langs },
+    }
     i = i + limit
+  end
+  if #batches == 0 then return merged, nil end
+  local replies = api_get_all(param_lists)
+  for idx, batch in ipairs(batches) do
+    local entry = replies[idx] or { err = "spent" }
+    if not handle_batch(batch, entry.answer, entry.err, 0) and not partial then
+      return nil, first_err
+    end
   end
   return merged, first_err
 end
@@ -723,14 +798,26 @@ local function person_agrees(entity, asked)
   return loose, nil
 end
 
--- The authors of the query, made ready to compare.
+-- The authors of the query, plus any saved local aliases (`query.author_also`), made ready to compare.
 local function asked_names(query)
   local out = {}
-  for _, name in ipairs(query.authors) do
-    if text(name) then
+  local seen = {}
+  local function push(name)
+    if text(name) and not seen[name] then
+      seen[name] = true
       local p = prepared(name)
       p.text = name
       if p.key ~= "" then out[#out + 1] = p end
+    end
+  end
+  for _, name in ipairs(query.authors) do
+    push(name)
+  end
+  if type(query.author_also) == "table" then
+    for _, aliases in pairs(query.author_also) do
+      if type(aliases) == "table" then
+        for _, alias in ipairs(aliases) do push(alias) end
+      end
     end
   end
   return out
@@ -879,7 +966,7 @@ end
 local function want_langs(query)
   local out, seen = {}, {}
   local function add(tag)
-    local p = type(tag) == "string" and tag:match("^%a%a") or nil
+    local p = type(tag) == "string" and tag:match("^%a%a%a?") or nil
     if p and not seen[p] then
       seen[p] = true
       out[#out + 1] = p
@@ -900,6 +987,11 @@ end
 -- text, then the title among items' names in the language wanted first, then in English.
 local function searches(query, want_list)
   local out = {}
+  local isbns = type(query.isbns) == "table" and #query.isbns > 0 and query.isbns
+    or (query.identifiers and query.identifiers.isbn) or {}
+  if #isbns > 0 then
+    out[#out + 1] = function() return search_query(isbns[1]) end
+  end
   if query.title == "" then return out end
   -- The first two authors, each in turn: a second author is often the one Wikidata spells
   -- as the library does. A title of signs alone has no words to search the full text by.
@@ -916,6 +1008,18 @@ local function searches(query, want_list)
   out[#out + 1] = function() return search_entities(query.title, first) end
   if first ~= "en" then
     out[#out + 1] = function() return search_entities(query.title, "en") end
+  end
+  if type(query.original) == "table" and text(query.original.title) and query.original.title ~= query.title then
+    local orig = query.original.title
+    local raw_orig_lang = text(query.original.language) and query.original.language:match("^%a%a%a?") or nil
+    local orig_lang = raw_orig_lang and raw_orig_lang:lower() or "en"
+    local orig_words = search_words(orig)
+    if orig_words ~= "" and text(query.authors[1]) then
+      out[#out + 1] = function()
+        return search_query(orig_words .. " " .. search_words(query.authors[1]))
+      end
+    end
+    out[#out + 1] = function() return search_entities(orig, orig_lang) end
   end
   return out
 end
@@ -978,6 +1082,15 @@ local function build_people(ent, works, labels_map, want_list, asked)
   add_role(ent, "P98", "editor")
   add_role(ent, "P110", "illustrator")
   return people
+end
+
+local function is_edition(entity)
+  for _, ref in ipairs(claim_qids(entity, "P31")) do
+    if EDITION_CLASSES[ref.qid] then return true end
+  end
+  return #claim_qids(entity, "P629") > 0
+    or #claim_strings(entity, "P212") > 0
+    or #claim_strings(entity, "P957") > 0
 end
 
 local function candidate(book, found)
@@ -1056,6 +1169,7 @@ local function candidate(book, found)
   identifiers.wikidata = { qid }
 
   return {
+    kind = is_edition(ent) and "edition" or "work",
     title = title,
     subtitle = subtitle,
     language = language,

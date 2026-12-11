@@ -1,7 +1,7 @@
 {
   "does": "Öffnet einen Buch- oder Comic-Katalog, den du angibst, etwa Calibre, Komga oder Kavita zu Hause, Standard Ebooks oder Project Gutenberg, damit du ihn durchsuchen und seine Bücher zu deiner Bibliothek hinzufügen kannst. Koona Books lädt jede Datei selbst herunter und prüft sie.",
   "works": "Kataloge mit OPDS 1 oder OPDS 2: Calibre, Calibre-Web, Kavita, Komga, COPS, Standard Ebooks, Project Gutenberg",
-  "changes": "OPDS 2.0 JSON, CBZ-Comics, HTTP-Digest-Anmeldung, automatische Feed-Erkennung und erweiterte Buchmetadaten",
+  "changes": "CBR-Comics neben CBZ, OPDS 2.0 JSON, HTTP-Digest-Anmeldung und automatische Feed-Erkennung",
   "source.opds.add": "Einen Katalog hinzufügen",
   "source.opds.how": "Gib die Adresse des Katalogs so ein, wie sein Server sie anzeigt. Benutzername und Passwort sind nur nötig, wenn der Katalog danach fragt.",
   "source.opds.place": "der Katalog",

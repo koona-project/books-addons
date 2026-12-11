@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "org.example.info-html",
+  "version": "0.1.0",
+  "api": 3,
+  "min_app": "2.5.0",
+  "name": { "en": "HTML catalog starter" },
+  "summary": { "en": "Book information scraped from an HTML catalog using CSS selectors" },
+  "glyph": "search",
+  "category": "info",
+  "author": { "name": "Your Name" },
+  "license": "MIT",
+  "permissions": {
+    "network": {
+      "hosts": ["catalog.example.org"],
+      "pace": { "per_minute": 30, "burst": 2 }
+    },
+    "book_query": true
+  },
+  "privacy": { "sends": ["book_details_to_service"], "collects": [] },
+  "provides": [
+    {
+      "type": "book_info",
+      "id": "html_example",
+      "entry": "info.lua",
+      "languages": ["*"],
+      "finds_by": ["isbn", "title_author"],
+      "finds": ["info"]
+    }
+  ]
+}

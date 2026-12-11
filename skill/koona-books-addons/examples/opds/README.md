@@ -17,7 +17,7 @@ Gutenberg.
 ## What it does
 
 - Reads OPDS 1.x (Atom XML + OpenSearch 1.1) and OPDS 2.0 (JSON + RFC 6570) feeds.
-- Supports EPUB, FB2, FB2.ZIP, CBZ, AZW3, MOBI and PDF, plus series, publisher, year and tags.
+- Supports EPUB, FB2, FB2.ZIP, CBZ, CBR, AZW3, MOBI and PDF, plus series, publisher, year and tags.
 - Tells Koona Books where a book file or cover is. Koona Books downloads it (including book files on
   public HTTPS mirrors or CDNs, without forwarding credentials), verifies the file bytes, and
   imports it.

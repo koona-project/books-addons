@@ -1,0 +1,9 @@
+{
+  "does": "Looks a book up on a catalog server whose address you set, with an optional bearer token.",
+  "works": "Custom REST book catalog endpoint configured in add-on settings",
+  "changes": "First version",
+  "setting.server": "Catalog server",
+  "setting.api_key": "Bearer token",
+  "error.not_set_up": "Set your catalog server address in add-on settings first.",
+  "error.signed_out": "The catalog server rejected your bearer token."
+}

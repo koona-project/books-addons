@@ -1,0 +1,5 @@
+{
+  "does": "Sucht ein Buch in der Deutschen Nationalbibliothek (DNB), wenn Sie nach Angaben oder einem Cover fragen: nach ISBN oder Titel und Autor.",
+  "works": "Öffentlicher SRU-Katalog services.dnb.de (MARC21-XML) und portal.dnb.de für Coverbilder",
+  "changes": "Erste Version"
+}

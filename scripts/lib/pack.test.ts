@@ -145,8 +145,11 @@ describe("pack", () => {
   test("packs all real examples and generates valid catalog entries", () => {
     const examplesDir = join(repoRoot, "examples");
     const folders = readdirSync(examplesDir).sort();
-    expect(folders.length).toBe(9);
+    expect(folders.length).toBe(12);
     expect(folders).toContain("wikidata");
+    expect(folders).toContain("dnb");
+    expect(folders).toContain("bnf");
+    expect(folders).toContain("ndl-openbd");
 
     for (const folder of folders) {
       const packed = packAddonDir(join(examplesDir, folder));
@@ -179,7 +182,7 @@ describe("pack", () => {
     );
   });
 
-  test("produces byte-identical SHA-256 to Rust packer for all 8 remaining published 1.0.0 included add-ons", () => {
+  test("produces byte-identical SHA-256 to Rust packer for all 6 remaining published 1.0.0 included add-ons", () => {
     const published: Record<string, string> = {
       "book-links": "13e40687e35e63e1c2914ef1f675852f094ac8316825fe693d0f575cd1cecea8",
       "book-list-csv": "f9eadf94815c59a63d13257f1d930b01a8eb1924f9dee127497c36cc0adce7b8",
@@ -187,8 +190,6 @@ describe("pack", () => {
       "crosspoint-wifi": "e2bd20c660bc1cda6fb9eda8f1520f46e9648bcb7b2d14e76065aedcf119f708",
       "hardcover": "9dc6585bb4928c6ca092d6fd4d1de687fa1dabe55d9ff4052ce7601b6725705d",
       "koreader-sync": "94876cd5d4e140bab62cb0a36955fa8f2298c6e3da7a651f0e27cba4407252b8",
-      "opds": "7d7658420e439a347f94b48436c0b7a4b02e42316905fefb64b0c70a9d30f661",
-      "openlibrary": "17113175376ba191f7c24826b2f099ac600338ebe3073a40690bd772a06f2022",
     };
 
     for (const [folder, expectedSha256] of Object.entries(published)) {

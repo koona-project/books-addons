@@ -1,0 +1,5 @@
+{
+  "does": "Looks a book up in an HTML web catalog when you ask for its information: parses search cards with CSS selectors and enriches the synopsis from the book's detail page.",
+  "works": "catalog.example.org HTML pages",
+  "changes": "First version"
+}

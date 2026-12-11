@@ -1,0 +1,5 @@
+{
+  "does": "Busca un libro en la Biblioteca Nacional de la Dieta (NDL) y openBD cuando pides información o portada en japonés: por su ISBN o por título y autor.",
+  "works": "ndlsearch.ndl.go.jp OpenSearch XML, api.openbd.jp ONIX JSON y cover.openbd.jp para portadas",
+  "changes": "Primera versión"
+}

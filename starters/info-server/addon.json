@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "org.example.info-server",
+  "version": "0.1.0",
+  "api": 3,
+  "min_app": "2.5.0",
+  "name": { "en": "Self-hosted catalog starter" },
+  "summary": { "en": "Book information from your own named server with an optional token" },
+  "glyph": "search",
+  "category": "info",
+  "author": { "name": "Your Name" },
+  "license": "MIT",
+  "settings": [
+    { "key": "server", "type": "server" },
+    { "key": "api_key", "type": "secret" }
+  ],
+  "permissions": {
+    "network": {
+      "named_server": true,
+      "pace": { "per_minute": 30, "burst": 2 }
+    },
+    "book_query": true,
+    "secrets": true
+  },
+  "privacy": { "sends": ["book_details_to_service"], "collects": ["account"] },
+  "provides": [
+    {
+      "type": "book_info",
+      "id": "server_example",
+      "entry": "info.lua",
+      "languages": ["*"],
+      "finds_by": ["isbn", "title_author"],
+      "finds": ["info"]
+    }
+  ]
+}

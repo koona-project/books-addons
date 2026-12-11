@@ -1,7 +1,7 @@
 {
   "does": "Opens a book or comic catalog you name, such as Calibre, Komga or Kavita at home, Standard Ebooks or Project Gutenberg, so you can browse it, search it and add its books to your library. Koona Books downloads and verifies every file itself.",
   "works": "Catalogs that speak OPDS 1 or OPDS 2: Calibre, Calibre-Web, Kavita, Komga, COPS, Standard Ebooks, Project Gutenberg",
-  "changes": "OPDS 2.0 JSON, CBZ comics, HTTP Digest sign-in, feed auto-discovery, and rich book metadata",
+  "changes": "CBR comic archives alongside CBZ, OPDS 2.0 JSON, HTTP Digest sign-in, and feed auto-discovery",
   "source.opds.add": "Add a catalog",
   "source.opds.how": "Type the catalog address as its server shows it. A user name and a password are needed only when the catalog asks for them.",
   "source.opds.place": "the catalog",

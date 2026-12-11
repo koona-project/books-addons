@@ -1,0 +1,5 @@
+{
+  "does": "Busca un libro en la Bibliothèque nationale de France (BnF) cuando pides su información: por su ISBN o por título y autor.",
+  "works": "Catálogo SRU público catalogue.bnf.fr (UNIMARC-XML)",
+  "changes": "Primera versión"
+}

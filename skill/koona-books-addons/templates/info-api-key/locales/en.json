@@ -1,0 +1,10 @@
+{
+  "does": "Looks a book up in an API-keyed catalog using your own key and region preference.",
+  "works": "api.example.org REST catalog using your saved API key",
+  "changes": "First version",
+  "setting.api_key": "API key",
+  "setting.region": "Region",
+  "setting.region.us": "United States",
+  "setting.region.eu": "Europe",
+  "error.missing_api_key": "Add your API key in the add-on's settings first."
+}

@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "app.koona.ndl-openbd",
+  "version": "1.0.0",
+  "api": 3,
+  "min_app": "2.5.0",
+  "name": {
+    "en": "NDL & openBD (Japan)",
+    "es": "NDL y openBD (Japón)",
+    "de": "NDL & openBD (Japan)"
+  },
+  "summary": {
+    "en": "Japanese book metadata and covers from NDL Search and openBD",
+    "es": "Metadatos y portadas japoneses de NDL Search y openBD",
+    "de": "Japanische Buchdaten und Cover von NDL Search und openBD"
+  },
+  "glyph": "search",
+  "category": "info",
+  "author": { "name": "Koona", "url": "https://koona.app" },
+  "homepage": "https://openbd.jp",
+  "license": "MIT",
+  "permissions": {
+    "network": {
+      "hosts": ["api.openbd.jp", "cover.openbd.jp", "ndlsearch.ndl.go.jp"],
+      "pace": { "per_minute": 60, "burst": 2 }
+    },
+    "book_query": true
+  },
+  "privacy": { "sends": ["book_details_to_service"], "collects": [] },
+  "tested": { "on": "api.openbd.jp & ndlsearch.ndl.go.jp", "date": "2026-12-10" },
+  "provides": [
+    {
+      "type": "book_info",
+      "id": "ndl_openbd",
+      "entry": "info.lua",
+      "languages": ["ja"],
+      "finds_by": ["isbn", "title_author"],
+      "finds": ["info", "covers"]
+    }
+  ]
+}

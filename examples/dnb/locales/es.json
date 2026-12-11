@@ -1,0 +1,5 @@
+{
+  "does": "Busca un libro en la Biblioteca Nacional de Alemania (DNB) cuando pides su información o portada: por su ISBN o por título y autor.",
+  "works": "Catálogo SRU público services.dnb.de (MARC21-XML) y portal.dnb.de para portadas",
+  "changes": "Primera versión"
+}

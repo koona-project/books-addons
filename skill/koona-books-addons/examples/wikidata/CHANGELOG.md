@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0 — 2026-12-10
+
+- Upgrades to API level 3 (`min_app` `2.5.0`): classifies every result explicitly as `work` or `edition` so work-level multilingual records are never flagged as wrong-language editions, fetches multi-batch Wikidata entities in parallel with `koona.http.all`, and uses `query.original` titles and `query.author_also` aliases for non-Latin lookups.
+
 ## 1.0.1 — 2026-11-24
 
 - Finds books only. An item counts when Wikidata says it is a work of writing or an edition (P31: literary work, written work, version/edition/translation, book, novel, light novel, textbook and the other classes listed in `info.lua`), when it is an edition of (P629) such a work, or when it has no class at all but has an ISBN. Films, TV films and series, operas, characters and people of the same name are left out, and so are their posters among the covers.

@@ -230,7 +230,7 @@ functions, and nothing else:
 | `table` | `clear`, `clone`, `concat`, `create`, `find`, `foreach`, `foreachi`, `freeze`, `getn`, `insert`, `isfrozen`, `maxn`, `move`, `pack`, `remove`, `sort`, `unpack` |
 | `utf8` | `char`, `charpattern`, `codepoint`, `codes`, `len`, `offset` |
 
-Global functions: `assert`, `error`, `getmetatable`, `ipairs`, `next`, `pairs`, `pcall`, `rawequal`, `rawget`, `rawlen`, `rawset`, `select`, `setmetatable`, `tonumber`, `tostring`, `type`, `typeof`, `unpack`, `xpcall`.
+Global functions: `assert`, `error`, `getmetatable`, `ipairs`, `next`, `pairs`, `pcall`, `rawequal`, `rawget`, `rawlen`, `rawset`, `require`, `select`, `setmetatable`, `tonumber`, `tostring`, `type`, `typeof`, `unpack`, `xpcall`.
 <!-- /generated -->
 
 These globals of Luau are taken away:
@@ -239,14 +239,16 @@ These globals of Luau are taken away:
 `require`, `loadstring`, `getfenv`, `setfenv`, `collectgarbage`, `newproxy`, `print`, `gcinfo`
 <!-- /generated -->
 
-There is no `os`, `io`, `debug`, `coroutine`, `buffer` or `package` library.
+There is no `os`, `io`, `debug`, `coroutine`, `buffer` or `package` library. Below API level 3,
+`require` is `nil`; at API level 3+, `require("./module")` loads verified `.lua` modules packaged inside
+the add-on from memory (zero disk access).
 
 <!-- sample:returns [true, true, true, true, true, true, true] -->
 ```lua
 return {
   os == nil,
   io == nil,
-  require == nil,
+  type(require) == "function",
   loadstring == nil,
   print == nil,
   coroutine == nil,

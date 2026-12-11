@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "id": "app.koona.openlibrary",
-  "version": "1.0.0",
-  "api": 1,
-  "min_app": "0.1.0",
+  "version": "2.0.0",
+  "api": 3,
+  "min_app": "2.5.0",
   "name": { "en": "Open Library", "es": "Open Library", "de": "Open Library" },
   "summary": {
     "en": "Book information and covers from openlibrary.org",
@@ -23,7 +23,7 @@
     "book_query": true
   },
   "privacy": { "sends": ["book_details_to_service"], "collects": [] },
-  "tested": { "on": "openlibrary.org, four requests by hand", "date": "2026-11-12" },
+  "tested": { "on": "openlibrary.org, v3 multi-ISBN & romanization checks", "date": "2026-12-10" },
   "provides": [
     { "type": "book_info", "id": "openlibrary", "entry": "info.lua",
       "languages": ["*"], "finds_by": ["isbn", "title_author"], "finds": ["info", "covers"] }

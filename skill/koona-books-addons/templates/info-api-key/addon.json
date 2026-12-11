@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "org.example.info-api-key",
+  "version": "0.1.0",
+  "api": 3,
+  "min_app": "2.5.0",
+  "name": { "en": "API key catalog starter" },
+  "summary": { "en": "Book information from an API-keyed catalog service" },
+  "glyph": "search",
+  "category": "info",
+  "author": { "name": "Your Name" },
+  "license": "MIT",
+  "settings": [
+    { "key": "api_key", "type": "secret" },
+    { "key": "region", "type": "choice", "options": ["us", "eu"], "default": "us" }
+  ],
+  "permissions": {
+    "network": {
+      "hosts": ["api.example.org"],
+      "pace": { "per_minute": 30, "burst": 2 }
+    },
+    "book_query": true,
+    "secrets": true
+  },
+  "privacy": { "sends": ["book_details_to_service"], "collects": [] },
+  "provides": [
+    {
+      "type": "book_info",
+      "id": "api_key_example",
+      "entry": "info.lua",
+      "languages": ["*"],
+      "finds_by": ["isbn", "title_author"],
+      "finds": ["info"]
+    }
+  ]
+}

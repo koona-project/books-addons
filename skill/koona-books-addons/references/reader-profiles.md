@@ -303,7 +303,7 @@ The size of the file is in [limits.md](limits.md) ("A file of reader profiles").
 | Profiles in one file | 1 to 8 |
 | A profile's `id` | 32 characters |
 | A profile's `name` | 60 characters |
-| `formats` | 12, each one of: `kepub`, `epub`, `fb2`, `fb2.zip`, `pdf`, `mobi`, `azw3`, `txt`, `xtc`, `bmp`, `fbz`, `cbz` |
+| `formats` | 13, each one of: `kepub`, `epub`, `fb2`, `fb2.zip`, `pdf`, `mobi`, `azw3`, `txt`, `xtc`, `bmp`, `fbz`, `cbz`, `cbr` |
 | `converts` | each one of: `epub`, `kepub`, `azw3` |
 | `usb_vendors` | 8 |
 | `markers` | 4 sets of 4 names |

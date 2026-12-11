@@ -37,7 +37,7 @@ row is refused for that add-on.
 | Reader profiles alone | nothing |
 | An import source | `network.hosts`, `network.named_server`, `network.pace`, `secrets`, `settings` |
 | A reading sync | `network.hosts`, `network.named_server`, `network.pace`, `secrets`, `sign_in`, `reading_state`, `settings` |
-| Book information | `network.hosts`, `network.pace`, `book_query` |
+| Book information | `network.hosts`, `network.named_server`, `network.pace`, `secrets`, `sign_in`, `book_query`, `settings` |
 | A book action that gives text | `book_details`, `settings` |
 | A book action that gives a link | `book_details`, `links`, `settings` |
 | A list exporter | `reading_state`, `book_details`, `settings` |
@@ -52,7 +52,7 @@ What each kind needs before it is accepted at all:
 | Reader profiles alone | Nothing |
 | An import source | `network.hosts` or `network.named_server` (with a `server` setting), or both |
 | A reading sync | `reading_state` |
-| Book information | `book_query` and `network.hosts` |
+| Book information | `book_query` and `network.hosts` (or `network.named_server` at API level 3+) |
 | A book action | `book_details`; one that gives a link also `links.hosts` |
 | A list exporter | `book_details` |
 | A list importer | `reading_state` and its extensions in `input_file` |

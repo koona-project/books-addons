@@ -24,6 +24,11 @@ local function on_card(folder)
   return CARD .. folder
 end
 
+-- The Q2 refuses any path component that starts with a dot (hidden folders such as .q2).
+local function has_dot_part(folder)
+  return type(folder) == "string" and ("/" .. folder .. "/"):find("/%.", 1, false) ~= nil
+end
+
 -- Why nothing came back: the host's own code ("unreachable", "timeout", ...).
 local function trouble(r)
   return { error = type(r.error) == "string" and r.error or "unreachable" }
@@ -38,13 +43,13 @@ end
 -- What a folder holds, or nil and the answer to give. The Q2 looks at the files one by one, so a
 -- folder of many hundreds may take longer than a call has (10 seconds): the request ends sooner,
 -- and the script can still say so.
-local function entries(ctx, folder)
+local function entries(ctx, folder, allow_missing)
   local r = koona.http.request{
     url = ctx.base .. "/list?path=" .. koona.url.encode(on_card(folder)),
     timeout = 8,
   }
   if r.status == 0 then return nil, trouble(r) end
-  if r.status == 404 then return {} end
+  if r.status == 404 and allow_missing then return {} end
   if r.status == 403 then return nil, forbidden(ctx) end
   if r.status == 400 then return nil, { error = "folder" } end
   if r.status == 200 and type(r.body) == "string" then
@@ -68,12 +73,12 @@ local function holds(ctx, folder, name)
   if r.status == 200 or r.error == "too_large" then return true end
   if r.status == 0 then return nil, trouble(r) end
   if r.status == 403 then return nil, forbidden(ctx) end
-  if r.status == 400 then return nil, { error = "folder" } end
+  if r.status == 400 then return nil, { error = has_dot_part(folder) and "folder" or "name" } end
   return nil, { error = "refused" }
 end
 
 function t.check(ctx)
-  local found, answer = entries(ctx, "/")
+  local found, answer = entries(ctx, "/", false)
   if not found then
     -- Something answers on the port, but not as the Q2 does.
     if answer.error == "refused" or answer.error == "folder" then
@@ -89,16 +94,19 @@ function t.check(ctx)
       or first.path:sub(1, #CARD + 1) ~= CARD .. "/" then
     return { error = "not_a_reader" }
   end
+  if has_dot_part(ctx.settings.folder) then
+    return { error = "folder" }
+  end
   return { name = "Shanling Q2" }
 end
 
 function t.list(ctx, folder)
-  local found, answer = entries(ctx, folder)
+  local found, answer = entries(ctx, folder, true)
   if not found then return answer end
   local rows = {}
   for _, f in ipairs(found) do
     local size = type(f) == "table" and tonumber(f.size)
-    if size and type(f.name) == "string" then
+    if size and math.isfinite(size) and size >= 0 and type(f.name) == "string" then
       rows[#rows + 1] = { name = f.name, size = size }
     end
   end
@@ -107,6 +115,7 @@ end
 
 function t.send(ctx, item)
   local folder = ctx.settings.folder
+  if has_dot_part(folder) then return { error = "folder" } end
   if not item.replace then
     local there, answer = holds(ctx, folder, item.name)
     if there == nil then return answer end

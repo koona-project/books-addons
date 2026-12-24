@@ -11,7 +11,7 @@
   "error.timeout": "Der Q2 hat zu lange nicht geantwortet. Prüfe, ob Wi-Fi File Transfer auf dem Q2 noch geöffnet ist, und versuche es noch einmal.",
   "error.not_a_reader": "Unter {address} antwortet etwas, aber es ist kein Shanling Q2 mit Q2 Pod",
   "error.no_card": "Der Q2 antwortet, zeigt aber keine Dateien. Prüfe, ob die Speicherkarte eingelegt und nicht leer ist.",
-  "error.use_numbers": "Der Q2 nimmt Bücher nur über seine IP-Adresse an, zum Beispiel 192.168.1.30",
+  "error.use_numbers": "Der Q2 nimmt Bücher nur über seine IPv4-Adresse an, zum Beispiel 192.168.1.30",
   "error.folder": "Der Q2 öffnet diesen Ordner nicht über WLAN. Wähle einen, dessen Name nicht mit einem Punkt beginnt, zum Beispiel /Books.",
   "error.full": "Auf die Speicherkarte des Q2 konnte nicht geschrieben werden. Prüfe, ob sie eingelegt ist und freien Platz hat, und zieh das USB-Kabel ab."
 }

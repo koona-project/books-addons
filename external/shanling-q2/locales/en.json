@@ -1,0 +1,17 @@
+{
+  "does": "Sends books to a Shanling Q2, to read in the Books app on Q2 Pod. Connect the Q2 by cable, put its memory card into your computer, or send over your Wi-Fi.",
+  "works": "Shanling Q2 · Q2 Pod with the Books app",
+  "changes": "First version",
+  "target.wifi.add": "Add a Shanling Q2",
+  "target.wifi.how": "On the Q2, open System settings → Network Services → Wi-Fi File Transfer. Type the address it shows, without :8888.",
+  "target.wifi.device": "Shanling Q2",
+  "setting.address": "Address",
+  "setting.folder": "Folder on the card",
+  "error.unreachable": "Nothing answers at {address}. Is Wi-Fi File Transfer open on the Q2, and is it on this Wi-Fi?",
+  "error.timeout": "The Q2 took too long to answer. Check that Wi-Fi File Transfer is still open on it, and try again.",
+  "error.not_a_reader": "Something answers at {address}, but it is not a Shanling Q2 running Q2 Pod",
+  "error.no_card": "The Q2 answers but shows no files. Check that its memory card is in and is not empty.",
+  "error.use_numbers": "The Q2 accepts books only at its address in numbers, such as 192.168.1.30",
+  "error.folder": "The Q2 does not open this folder over Wi-Fi. Choose one whose name does not start with a dot, such as /Books.",
+  "error.full": "The Q2 could not write to its memory card. Check that the card is in and has free space, and unplug the USB cable."
+}

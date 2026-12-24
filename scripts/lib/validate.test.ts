@@ -203,10 +203,11 @@ describe("validate", () => {
     }
   });
 
-  test("validates external/goodreads and external/xteink-card via validateStandaloneAddonDir", () => {
+  test("validates every add-on in external/ via validateStandaloneAddonDir", () => {
     for (const [id, folder] of [
       ["dev.addme.goodreads", "external/goodreads"],
       ["dev.addme.xteink-card", "external/xteink-card"],
+      ["dev.addme.shanling-q2", "external/shanling-q2"],
     ] as const) {
       const res = validateStandaloneAddonDir(join(repoRoot, folder), ctx);
       expect(res.errors).toEqual([]);

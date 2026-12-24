@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "dev.addme.shanling-q2",
+  "version": "1.0.0",
+  "api": 1,
+  "min_app": "2.1.0",
+  "name": { "en": "Shanling Q2" },
+  "summary": {
+    "en": "Sends books to a Shanling Q2 running Q2 Pod, by cable, memory card or Wi-Fi",
+    "ru": "Отправляет книги на Shanling Q2 с прошивкой Q2 Pod: по кабелю, на карту памяти или по Wi-Fi",
+    "es": "Envía libros a un Shanling Q2 con Q2 Pod por cable, tarjeta de memoria o Wi-Fi",
+    "de": "Sendet Bücher an einen Shanling Q2 mit Q2 Pod: per Kabel, Speicherkarte oder WLAN"
+  },
+  "glyph": "reader",
+  "category": "send",
+  "author": { "name": "addme.dev", "url": "https://addme.dev" },
+  "license": "MIT",
+  "works_with": { "devices": ["Shanling Q2"], "needs": "Q2 Pod with the Books app" },
+  "permissions": {
+    "network": { "local_device": { "ports": [8888] } }
+  },
+  "privacy": { "sends": ["book_files_to_your_device"], "collects": [] },
+  "settings": [
+    { "key": "address", "type": "host" },
+    { "key": "folder", "type": "text", "default": "/Books", "role": "folder" }
+  ],
+  "provides": [
+    { "type": "send_target", "id": "wifi", "entry": "send.lua",
+      "formats": ["epub", "mobi", "txt"], "converts": ["epub"], "can_list": true },
+    { "type": "device_profiles", "id": "card", "data": "profiles.json", "readers": ["q2"] }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "comment": "Q2 Pod 2 keeps its files in .q2, the Books app among them. Older firmware leaves the app in .books at the top. Books looks for books in Books and the folders in it.",
+  "profiles": [
+    { "id": "q2", "name": "Shanling Q2",
+      "markers": [[".q2"], [".books", "Books"]],
+      "formats": ["epub", "mobi", "txt"], "converts": ["epub"],
+      "folder": "Books", "pattern": "Books/{author}",
+      "protected": [".q2", ".books"] }
+  ]
+}
